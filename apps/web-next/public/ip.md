@@ -7,3 +7,5 @@ Type 192.0.2.1, then choose **Lookup IP**. This documentation address is classif
 For a public address, obtain permission before submitting it. Report the address as the subject, keep the provider and retrieval time, and flag stale results. A location estimate cannot identify a person. An omitted field is unknown.
 
 **Use my IP** observes the exit of this browser’s request. If an assistant requests the connection API, it sees its own exit. A query link can expose its address to browser history and access logs.
+
+Editing the input clears the previous result and its copy link. **Use my IP** keeps your typed address separate. The result labels which request supplied the address. If provider metadata cannot be verified against the observed HTTP exit, only the HTTP observation is shown. **Copy result** includes the address. If copying is unavailable, select the evidence text manually.

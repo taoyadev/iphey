@@ -25,13 +25,20 @@ export function probeWebRTC(signal?: AbortSignal): Promise<Observation<IceCandid
       candidates.sort((a, b) =>
         `${a.type}:${a.address}:${a.protocol}`.localeCompare(`${b.type}:${b.address}:${b.protocol}`)
       );
-      resolve({ status, value: candidates.length ? candidates : null, source, observedAt: Date.now(), limitation });
+      resolve({
+        status,
+        value: candidates.length ? candidates : null,
+        source,
+        observedAt: Date.now(),
+        limitation:
+          status === 'timeout' ? 'Gathering timed out. Any listed candidates are partial. ' + limitation : limitation,
+      });
     };
     const abort = () => finish('not-run');
     try {
       pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
       signal?.addEventListener('abort', abort, { once: true });
-      timer = setTimeout(() => finish(candidates.length ? 'observed' : 'timeout'), 5000);
+      timer = setTimeout(() => finish('timeout'), 5000);
       pc.onicecandidate = event => {
         if (!event.candidate) {
           finish(candidates.length ? 'observed' : 'no-result');

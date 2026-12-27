@@ -5,6 +5,7 @@ import type { buildAsnAnalysis } from '../../../../src/utils/asnAnalysis';
 import { parseIP, parseASN, asnCategory } from '../../../../src/utils/networkInput';
 import type { NormalizedIpInsight } from '../../../../src/types/ip';
 import { fetchWithApiFallback, describeApiFailure } from '@/lib/api';
+import { addressEvidence, connectionEvidence, directoryEvidence } from '@/lib/lookup-evidence';
 import { controlClass } from './CheckWorkspace';
 
 type DirectoryEntry = ReturnType<typeof buildAsnAnalysis>['info'];
@@ -12,9 +13,7 @@ type DirectoryEntry = ReturnType<typeof buildAsnAnalysis>['info'];
 function NetworkEntry({ info }: { info: DirectoryEntry }) {
   return (
     <section className="space-y-3 rounded-2xl border border-white/10 bg-surface/60 p-5">
-      <h2 className="text-2xl font-semibold text-white">
-        {`AS${info.asn} · ${info.org_name}`}
-      </h2>
+      <h2 className="text-2xl font-semibold text-white">{`AS${info.asn} · ${info.org_name}`}</h2>
       <p>{info.description}</p>
       <dl className="grid gap-4 text-sm sm:grid-cols-3">
         <div>
@@ -48,6 +47,8 @@ export default function LookupWorkspace({
 }) {
   const [input, setInput] = useState(initialValue);
   const [result, setResult] = useState<Record<string, unknown> | null>(null);
+  const [exitTime, setExitTime] = useState<number | null>(null);
+  const evidence = useRef<HTMLDetailsElement>(null);
   const [message, setMessage] = useState('');
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -58,10 +59,37 @@ export default function LookupWorkspace({
     if (value) setInput(value.slice(0, 80));
     return () => controller.current?.abort();
   }, [kind]);
+  function editInput(value: string) {
+    controller.current?.abort();
+    controller.current = null;
+    setInput(value);
+    setResult(null);
+    setExitTime(null);
+    setMessage('');
+    setLoading(false);
+  }
+  async function copyResult() {
+    if (!result) return;
+    const active = controller.current;
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(result, null, 2));
+      if (active === controller.current)
+        setMessage(kind === 'ip' ? 'Copied the result including the address.' : 'Copied the ASN result.');
+    } catch {
+      if (active !== controller.current) return;
+      if (evidence.current) evidence.current.open = true;
+      setMessage('Copy failed. Select the evidence text manually.');
+    }
+  }
   async function lookup(myIP = false) {
     controller.current?.abort();
     const current = new AbortController();
     controller.current = current;
+    const retaining = !!result && myIP === (exitTime !== null);
+    if (!retaining) {
+      setResult(null);
+      setExitTime(null);
+    }
     let path = '';
     const parsed = kind === 'ip' ? parseIP(input) : null;
     const asn = kind === 'asn' ? parseASN(input) : null;
@@ -95,27 +123,30 @@ export default function LookupWorkspace({
       path = kind === 'ip' ? `/api/ip/${encodeURIComponent(parsed!.ip)}` : `/api/v1/asn/${asn}`;
     } else path = '/api/v2/connection';
     setLoading(true);
-    setMessage('Looking up this object… previous results retain their original time.');
+    setMessage(myIP ? 'Checking this browser’s HTTP exit…' : 'Looking up the supplied value…');
     try {
-      const response = await fetchWithApiFallback(path, {
-        signal: AbortSignal.any([current.signal, AbortSignal.timeout(8000)]),
-        cache: 'no-store',
-      });
+      const signal = AbortSignal.any([current.signal, AbortSignal.timeout(8000)]);
+      const response = await fetchWithApiFallback(path, { signal, cache: 'no-store' });
       if (!response.ok) throw new Error(await describeApiFailure(response));
-      let data = await response.json();
-      current.signal.throwIfAborted();
-      if (myIP) {
-        if (!data.ip?.value) throw new Error('The HTTP exit was not observed.');
-        setInput(data.ip.value);
-        data = data.enrichment?.value ?? {
-          ip: data.ip.value,
-          observedAt: data.ip.observedAt,
-          status: 'partial',
-          source: data.ip.source,
-          limitation: 'HTTP exit observed; IP metadata unavailable.',
-        };
-      }
+      const raw: unknown = await response.json();
+      signal.throwIfAborted();
       if (controller.current !== current) return;
+      let data: Record<string, unknown>;
+      if (myIP) {
+        const { ip, enrichment } = connectionEvidence(raw);
+        setExitTime(ip.observedAt);
+        data = enrichment.value
+          ? { ...enrichment.value, ip: ip.value }
+          : {
+              ip: ip.value,
+              observedAt: ip.observedAt,
+              status: 'partial',
+              source: ip.source,
+              limitation: enrichment.limitation,
+            };
+      } else {
+        data = kind === 'ip' ? addressEvidence(raw, parsed!.ip) : directoryEvidence(raw, asn!);
+      }
       setResult(data);
       setMessage(
         data.status === 'no-result'
@@ -129,9 +160,8 @@ export default function LookupWorkspace({
     } catch (error) {
       if (controller.current === current)
         setMessage(
-          current.signal.aborted
-            ? 'Lookup cancelled. Previous result retained.'
-            : `${error instanceof Error ? error.message : 'Lookup failed.'} Previous result retained; it is not a fresh result.`
+          (current.signal.aborted ? 'Lookup cancelled.' : error instanceof Error ? error.message : 'Lookup failed.') +
+            (retaining ? ' Previous result retained. It has not been refreshed.' : ' No new result is available.')
         );
     } finally {
       if (controller.current === current) setLoading(false);
@@ -194,7 +224,7 @@ export default function LookupWorkspace({
             autoComplete="off"
             spellCheck={false}
             placeholder={kind === 'ip' ? '192.0.2.1 or 2001:db8::1' : 'AS13335'}
-            onChange={e => setInput(e.target.value)}
+            onChange={e => editInput(e.target.value)}
           />
         </label>
         <button className={controlClass} disabled={!ready || loading} type="submit">
@@ -224,7 +254,7 @@ export default function LookupWorkspace({
                 disabled={!ready}
                 className="text-accent underline"
                 onClick={() => {
-                  setInput('192.0.2.1');
+                  editInput('192.0.2.1');
                   setMessage('Choose Lookup IP to classify this documentation address locally.');
                 }}
               >
@@ -241,6 +271,13 @@ export default function LookupWorkspace({
       )}
       {result && (
         <div className="space-y-5 rounded-2xl border border-white/10 bg-surface/60 p-5">
+          <p className="text-sm text-accent">
+            {exitTime !== null
+              ? 'This browser’s HTTP exit · Observed ' + new Date(exitTime).toLocaleString()
+              : kind === 'ip'
+                ? 'Address you entered'
+                : 'ASN you entered'}
+          </p>
           {kind === 'asn' && result.status === 'success' && result.info ? (
             <NetworkEntry info={result.info as DirectoryEntry} />
           ) : (
@@ -282,14 +319,14 @@ export default function LookupWorkspace({
               ? 'Geolocation is an estimate, not a precise physical location. VPN, proxy, Tor and hosting classifications do not by themselves indicate malicious activity. Provider scores are not calibrated across sources. Missing fields remain unknown.'
               : 'Directory entries are editorial reference material; a source observation date and complete routing prefixes are not provided. Examples do not enumerate all network assets.'}
           </p>
-          <details>
+          <details ref={evidence}>
             <summary className="min-h-11 cursor-pointer py-2">All returned evidence</summary>
             <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-all text-sm">
               {JSON.stringify(result, null, 2)}
             </pre>
           </details>
           {kind === 'ip' && ip?.asn && (
-            <Link className="text-accent underline" href={`/asn?asn=${encodeURIComponent(ip.asn)}`}>
+            <Link prefetch={false} className="text-accent underline" href={`/asn?asn=${encodeURIComponent(ip.asn)}`}>
               Look up {ip.asn}
             </Link>
           )}
@@ -299,16 +336,8 @@ export default function LookupWorkspace({
                 Open a link containing this {kind === 'ip' ? 'address' : 'ASN'}
               </a>
             )}
-            <button
-              className={controlClass}
-              onClick={() => {
-                void navigator.clipboard.writeText(JSON.stringify(result, null, 2)).then(
-                  () => setMessage('Copied this result, including its IP if present.'),
-                  () => setMessage('Copy failed. Select the evidence text manually.')
-                );
-              }}
-            >
-              Copy result
+            <button className={controlClass} disabled={loading} onClick={copyResult}>
+              {kind === 'ip' ? 'Copy result (includes IP)' : 'Copy ASN result'}
             </button>
           </div>
         </div>

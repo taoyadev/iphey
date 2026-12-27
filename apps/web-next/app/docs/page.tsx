@@ -43,7 +43,7 @@ export default function DocsPage() {
           device and choose Run check.
         </p>
         <p className="text-sm text-slate-400">
-          Updated <time dateTime="2026-12-27">December 27, 2026</time> ·{' '}
+          Updated <time dateTime="2026-12-28">December 28, 2026</time> ·{' '}
           <a className="text-accent underline" href="/docs.md">
             Markdown guide
           </a>{' '}
@@ -122,8 +122,7 @@ export default function DocsPage() {
           leaves the affected check unresolved.
         </p>
         <p>
-          Redacted exports omit measured values and identifiers. Technical export includes the values you explicitly
-          select to export. Clear all local records removes current and legacy history plus associated saved copies.
+          Redacted exports omit measured values, identifiers and free-text details. Technical export requires a new selection for each check. Copying an IP lookup includes the full address. Clear all local records removes current and legacy history plus associated saved copies.
         </p>
         <Link className="inline-block min-h-11 py-3 text-accent underline" href="/privacy">
           Read data handling details

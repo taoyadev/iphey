@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ScanRecord } from '../../../../src/types/scan';
 import { controlClass } from './CheckWorkspace';
 import { saveRecord } from '@/lib/records';
-export default function MonitorWorkspace() {
+export default function MonitorWorkspace({ onSaved }: { onSaved?: (id: string) => void }) {
   const [mode, setMode] = useState<'stopped' | 'running' | 'paused'>('stopped');
   const [seconds, setSeconds] = useState(60);
   const [startedAt, setStartedAt] = useState(0);
@@ -130,6 +130,7 @@ export default function MonitorWorkspace() {
           onClick={() => {
             try {
               saveRecord({ ...last, name: 'Monitor sample' });
+              onSaved?.(last.scanId);
               setMessage('Sample saved on this device.');
             } catch {
               setMessage('Save failed. Sample is retained in this tab.');

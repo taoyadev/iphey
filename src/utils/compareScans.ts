@@ -1,9 +1,10 @@
+import { parseIP } from './networkInput';
 import { ipInsightSchema } from '../schemas/ipInsight';
 import type { Observation, ScanRecord } from '../types/scan';
 export interface ScanDifference {
   field: string;
   status: 'changed' | 'unchanged' | 'missing' | 'incomparable';
-  reason?: 'collector-mismatch' | 'source-mismatch';
+  reason?: 'collector-mismatch' | 'rules-mismatch' | 'scope-mismatch' | 'source-mismatch';
   before: unknown;
   after: unknown;
 }
@@ -30,8 +31,22 @@ function permissionFields(value: unknown): Record<string, unknown> {
   return Object.fromEntries(fields);
 }
 
-function hasProvider(observation: Observation): boolean {
+function hasProvider(observation: Observation, record: ScanRecord): boolean {
   const { value, source } = observation;
+  const exit = record.observations.http;
+  if (record.scope.includes('http')) {
+    if (
+      exit?.status !== 'observed' ||
+      typeof exit.value !== 'string' ||
+      !value ||
+      typeof value !== 'object' ||
+      !('ip' in value) ||
+      typeof value.ip !== 'string'
+    )
+      return false;
+    const address = parseIP(exit.value);
+    if (!address || address.ip !== parseIP(value.ip)?.ip) return false;
+  }
   return (
     ipInsightSchema.shape.source.safeParse(source).success &&
     typeof value === 'object' &&
@@ -57,14 +72,21 @@ export function compareScans(before: ScanRecord, after: ScanRecord): ScanDiffere
     before.rulesVersion === after.rulesVersion &&
     before.subject === after.subject;
   const rows: ScanDifference[] = [];
-  for (const key of new Set([...Object.keys(before.observations), ...Object.keys(after.observations)])) {
+  for (const key of new Set([...before.scope, ...after.scope])) {
     const a = before.observations[key],
       b = after.observations[key];
     if (!compatible || !before.scope.includes(key) || !after.scope.includes(key)) {
       rows.push({
         field: key,
         status: 'incomparable',
-        ...(before.collectorVersion !== after.collectorVersion ? { reason: 'collector-mismatch' as const } : {}),
+        reason:
+          before.collectorVersion !== after.collectorVersion
+            ? 'collector-mismatch'
+            : before.rulesVersion !== after.rulesVersion
+              ? 'rules-mismatch'
+              : !before.scope.includes(key) || !after.scope.includes(key)
+                ? 'scope-mismatch'
+                : undefined,
         before: a?.status === 'timeout' ? a.status : a?.value,
         after: b?.status === 'timeout' ? b.status : b?.value,
       });
@@ -74,14 +96,22 @@ export function compareScans(before: ScanRecord, after: ScanRecord): ScanDiffere
       rows.push({ field: key, status: 'missing', before: a?.status, after: b?.status });
       continue;
     }
-    if (a.source !== b.source || (key === 'network' && (!hasProvider(a) || !hasProvider(b)))) {
+    if (a.value == null || b.value == null) {
+      rows.push({ field: key, status: 'missing', before: a.value, after: b.value });
+      continue;
+    }
+    if (
+      !a.source.trim() ||
+      a.source !== b.source ||
+      (key === 'network' && (!hasProvider(a, before) || !hasProvider(b, after)))
+    ) {
       rows.push({ field: key, status: 'incomparable', reason: 'source-mismatch', before: a.value, after: b.value });
       continue;
     }
     const left = flatten(a.value, key),
       right = flatten(b.value, key);
     const fields = new Set([...Object.keys(left), ...Object.keys(right)]);
-    if (key === 'permissions' && !fields.size) fields.add(key);
+    if (!fields.size) fields.add(key);
     for (const field of fields)
       rows.push({
         field,

@@ -1,6 +1,6 @@
 # How to use iphey
 
-[HTML guide](https://iphey.org/docs) · Updated December 27, 2026
+[HTML guide](https://iphey.org/docs) · Updated December 28, 2026
 
 ## Check the browser in front of you
 
@@ -16,7 +16,7 @@ Browser properties remain in the tab unless saved or exported. Active WebRTC con
 
 ## Compare and recover
 
-Save a baseline, change one setting, then run and save the same checks. Use [Compare](https://iphey.org/compare.md) in the same browser. Opening history runs no new test. If storage is unavailable, export before leaving the tab. The default export omits measured values. Technical export includes chosen values and can be sensitive.
+Save a baseline, change one setting, then run and save the same checks. Use [Compare](https://iphey.org/compare.md) in the same browser. Opening history runs no new test. If storage is unavailable, export before leaving the tab. The default export omits measured values and free-text details. A technical export requires a selection for each new check. Copying an IP lookup includes the full address.
 
 A blocked check may reflect a deliberate privacy setting. Keep that setting if intended. Retry a timeout under the same conditions. A stale result retains its original retrieval time. A missing value, an empty WebRTC result or a difference between two addresses cannot establish a leak or prove anonymity.
 

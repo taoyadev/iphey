@@ -26,14 +26,19 @@ const titles: Partial<Record<ScanPreset, string>> = {
   webrtc: 'Run a WebRTC test',
 };
 
+const observedCount = (record: ScanRecord) =>
+  record.scope.filter(key => record.observations[key]?.status === 'observed' && record.observations[key].value != null).length;
+
 export default function CheckWorkspace({
   initialPreset = 'environment',
   fixed = false,
   embedded = false,
+  onSaved,
 }: {
   initialPreset?: ScanPreset;
   fixed?: boolean;
   embedded?: boolean;
+  onSaved?: (id: string) => void;
 }) {
   const Heading = embedded ? 'h2' : 'h1';
   const isHome = !fixed && !embedded && initialPreset === 'environment';
@@ -59,6 +64,9 @@ export default function CheckWorkspace({
     controller.current = current;
     const last = record?.completedAt ? record : previous;
     setPrevious(last);
+    setTechnicalExport(false);
+    setExportFields([]);
+    setName('');
     setRunning(true);
     setMessage('Checking… browser results appear first.');
     try {
@@ -68,7 +76,7 @@ export default function CheckWorkspace({
         if (controller.current === current) setRecord(value);
       });
       if (controller.current !== current) return;
-      const incomplete = Object.values(result.observations).filter(o => o.status !== 'observed').length;
+      const incomplete = result.scope.length - observedCount(result);
       setMessage(
         incomplete
           ? `Check finished with ${incomplete} unavailable or incomplete items. No all-clear conclusion is possible.`
@@ -88,12 +96,13 @@ export default function CheckWorkspace({
   };
   const network = record?.observations.network?.value as NormalizedIpInsight | null | undefined;
   const http = record?.observations.http?.value;
-  const candidates = record?.observations.webrtc?.value as IceCandidateObservation[] | null | undefined;
+  const candidates = record?.observations.webrtc?.status === 'observed'
+    ? record.observations.webrtc.value as IceCandidateObservation[] | null : null;
   const differentExits = candidates?.filter(
     c => c.addressKind === 'public' && typeof http === 'string' && c.address !== http
   );
-  const observed = record ? Object.values(record.observations).filter(o => o.status === 'observed').length : 0;
-  const all = record ? Object.values(record.observations).length : 0;
+  const observed = record ? observedCount(record) : 0;
+  const all = record?.scope.length ?? 0;
   return (
     <section id="interactive-analysis" className="space-y-6 scroll-mt-28">
       <div className="grid gap-6 lg:grid-cols-[1.1fr,1fr]">
@@ -201,7 +210,7 @@ export default function CheckWorkspace({
           {record && (
             <>
               <p>
-                {observed} observed · {all - observed} incomplete / unavailable
+                {observed} observed · {all - observed} incomplete / unavailable among selected checks
               </p>
               <p className="break-all">HTTP exit: {typeof http === 'string' ? http : 'Not observed'}</p>
               <p>
@@ -303,7 +312,8 @@ export default function CheckWorkspace({
                     try {
                       const { saveRecord } = await import('@/lib/records');
                       saveRecord({ ...record, name: name.trim() || record.name });
-                      setMessage('Saved on this device. Open Compare to select the baseline.');
+                      onSaved?.(record.scanId);
+                      setMessage(embedded ? 'Saved on this device. Review the selection above.' : 'Saved on this device. Open Compare to select the baseline.');
                     } catch {
                       setMessage(
                         'Could not save on this device. Storage may be blocked or full. Your result remains here; export it before leaving.'
@@ -315,6 +325,7 @@ export default function CheckWorkspace({
                 </button>
                 <button
                   className={controlClass}
+                  disabled={technicalExport && !exportFields.length}
                   onClick={async () => {
                     try {
                       const { exportRecord } = await import('@/lib/records');
@@ -334,8 +345,8 @@ export default function CheckWorkspace({
               </label>
               {technicalExport && (
                 <fieldset className="space-y-2">
-                  <legend>Select measured fields to include</legend>
-                  {Object.keys(record.observations).map(key => (
+                  <legend>Select at least one check to include</legend>
+                  {record.scope.filter(key => Object.hasOwn(record.observations, key)).map(key => (
                     <label key={key} className="flex min-h-11 items-center gap-3">
                       <input
                         type="checkbox"
@@ -361,7 +372,7 @@ export default function CheckWorkspace({
           onToggle={event => setMonitorVisible(event.currentTarget.open)}
         >
           <summary className="min-h-11 cursor-pointer">Advanced: repeat basic checks</summary>
-          {monitorVisible && <MonitorWorkspace />}
+          {monitorVisible && <MonitorWorkspace onSaved={onSaved} />}
         </details>
       )}
       {previous && previous.scanId !== record?.scanId && (

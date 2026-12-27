@@ -2,31 +2,35 @@
 import { useEffect, useState } from 'react';
 import type { ScanRecord } from '../../../../src/types/scan';
 import { compareScans } from '../../../../src/utils/compareScans';
-import { readRecords, readLegacyRecords, deleteRecord, clearRecords, exportRecord, saveRecord } from '@/lib/records';
+import { selectSavedPair, readRecords, readLegacyRecords, deleteRecord, clearRecords, exportRecord, saveRecord } from '@/lib/records';
 import CheckWorkspace, { controlClass } from './CheckWorkspace';
 
 export default function CompareWorkspace() {
   const [records, setRecords] = useState<ScanRecord[]>([]);
-  const [baseline, setBaseline] = useState('');
-  const [current, setCurrent] = useState('');
+  const [{ baseline, current }, setPair] = useState({ baseline: '', current: '' });
   const [all, setAll] = useState(false);
   const [message, setMessage] = useState('');
   const [legacy, setLegacy] = useState<ReturnType<typeof readLegacyRecords>>([]);
   const [legacyError, setLegacyError] = useState('');
   const [rename, setRename] = useState('');
-  function reload() {
+  function reload(savedId?: string) {
+    setRename('');
     try {
-      const items = readRecords();
+      const stored = readRecords();
+      const ids = stored.map(item => item.scanId);
+      const items = stored.filter((item, index) => ids.indexOf(item.scanId) === index && ids.lastIndexOf(item.scanId) === index);
       setRecords(items);
-      setBaseline(value => (items.some(r => r.scanId === value) ? value : (items[1]?.scanId ?? '')));
-      setCurrent(value => (items.some(r => r.scanId === value) ? value : (items[0]?.scanId ?? '')));
-
+      setPair(previous => selectSavedPair(items, previous, savedId));
       setMessage(
-        items.length
-          ? `${items.length} records on this device.`
-          : 'No records saved yet. Run a check and choose Save on this device.'
+        stored.length !== items.length
+          ? 'Some saved records share an ID. Those records cannot be selected safely and remain on this device.'
+          : items.length
+            ? items.length + ' records on this device.'
+            : 'No records saved yet. Run a check and choose Save on this device.'
       );
     } catch {
+      setRecords([]);
+      setPair({ baseline: '', current: '' });
       setMessage('Saved records are unavailable or invalid. Existing data has not been overwritten.');
     }
     try {
@@ -90,20 +94,21 @@ export default function CompareWorkspace() {
           {legacy.length > 50 && <p>Showing the first 50 legacy records. All original records remain stored.</p>}
         </details>
       )}
-      <button className={controlClass} onClick={reload}>
+      <button className={controlClass} onClick={() => reload()}>
         Refresh saved records
       </button>
       <div className="grid gap-4 md:grid-cols-2">
-        {[
-          ['Baseline', baseline, setBaseline],
-          ['Current record', current, setCurrent],
-        ].map(([label, value, setter]) => (
-          <label key={String(label)} className="space-y-2">
-            <span>{String(label)}</span>
+        {(['baseline', 'current'] as const).map(side => (
+          <label key={side} className="min-w-0 space-y-2">
+            <span>{side === 'baseline' ? 'Baseline' : 'Current record'}</span>
             <select
               className={`${controlClass} block w-full`}
-              value={String(value)}
-              onChange={e => (setter as (v: string) => void)(e.target.value)}
+              value={side === 'baseline' ? baseline : current}
+              onChange={e => {
+                const value = e.target.value;
+                if (side === 'current') setRename('');
+                setPair(previous => ({ ...previous, [side]: value }));
+              }}
             >
               <option value="">Select a record</option>
               {records.map(r => (
@@ -120,6 +125,9 @@ export default function CompareWorkspace() {
         <input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} />
         Show unchanged fields too
       </label>
+      {left && right && left !== right && !rows.some(row => row.status === 'changed' || row.status === 'unchanged') && (
+        <p role="status" className="text-amber-200">No measured values can be compared. Repeat the same checks with the same method.</p>
+      )}
       {!!rows.length && (
         <>
           <p>
@@ -141,6 +149,19 @@ export default function CompareWorkspace() {
                         {left?.observations[row.field]?.status === 'timeout' && ' The baseline check timed out.'}
                         {right?.observations[row.field]?.status === 'timeout' && ' The current check timed out.'}
                         {' '}Repeat both checks with the same method.
+                      </span>
+                    )}
+                    {row.reason === 'rules-mismatch' && (
+                      <span className="block break-normal text-sm text-slate-300">Interpretation rules differ. Start a new baseline before comparing.</span>
+                    )}
+                    {row.reason === 'scope-mismatch' && (
+                      <span className="block break-normal text-sm text-slate-300">Only one record selected this check. Repeat with the same scope.</span>
+                    )}
+                    {row.status === 'missing' && !row.field.startsWith('permissions.') && (
+                      <span className="block break-normal text-sm text-slate-300">
+                        {row.before === 'timeout' && 'The baseline check timed out. '}
+                        {row.after === 'timeout' && 'The current check timed out. '}
+                        A reading is missing. Retry the same check if appropriate.
                       </span>
                     )}
                     {row.reason === 'source-mismatch' && (
@@ -193,7 +214,14 @@ export default function CompareWorkspace() {
             >
               Save name
             </button>
-            <button className={controlClass} onClick={() => exportRecord(right)}>
+            <button className={controlClass} onClick={() => {
+              try {
+                exportRecord(right);
+                setMessage('Redacted summary prepared. Measured values and free-text details were excluded.');
+              } catch {
+                setMessage('Export failed. The saved record is still on this device.');
+              }
+            }}>
               Export redacted summary
             </button>
             <button
@@ -233,7 +261,7 @@ export default function CompareWorkspace() {
       </details>
       <details className="border-t border-white/10 pt-4">
         <summary className="min-h-11 cursor-pointer">Run another check here</summary>
-        <CheckWorkspace embedded />
+        <CheckWorkspace embedded onSaved={reload} />
       </details>
     </div>
   );

@@ -1,4 +1,4 @@
-import { connectionResponseSchema } from '../../../src/schemas/scan';
+import { connectionEvidence } from './lookup-evidence';
 import {
   COLLECTOR_VERSION,
   RULES_VERSION,
@@ -104,9 +104,7 @@ export async function runScan(
             cache: 'no-store',
           });
           if (!response.ok) throw new Error(await describeApiFailure(response));
-          const parsed = connectionResponseSchema.safeParse(await response.json());
-          if (!parsed.success) throw new Error('Invalid observation response');
-          const data = parsed.data;
+          const data = connectionEvidence(await response.json());
           set('http', { ...data.ip, requestId: data.requestId });
           set('network', { ...data.enrichment, requestId: data.requestId });
         } catch (error) {

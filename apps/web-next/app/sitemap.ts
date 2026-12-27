@@ -16,7 +16,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: `${SITE_URL}/docs`,
-      lastModified,
+      lastModified: '2026-12-28',
       changeFrequency: 'monthly',
       priority: 0.7,
     },
@@ -73,7 +73,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const taskRoutes: MetadataRoute.Sitemap = ['/ip', '/asn', '/compare', '/privacy'].map(path => ({
     url: absoluteUrl(path),
-    lastModified,
+    lastModified: path === '/privacy' ? lastModified : '2026-12-28',
     changeFrequency: 'monthly',
   }));
   return [...taskRoutes, ...coreRoutes, ...guideRoutes, ...ipRoutes, ...asnRoutes, ...topicRoutes, ...comparisonRoutes];

@@ -57,3 +57,16 @@ it('bounds no-candidate gathering and closes on cancellation', async () => {
   expect(await cancelled).toMatchObject({ status: 'not-run' });
   expect(Peer.latest.closed).toBe(true);
 });
+
+it('keeps partial candidates as evidence without claiming a completed measurement', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('RTCPeerConnection', Peer);
+  const pending = probeWebRTC();
+  Peer.latest.onicecandidate?.({ candidate: { address: 'example.local', type: 'host', protocol: 'udp', candidate: '' } });
+  await vi.advanceTimersByTimeAsync(5000);
+  const value = await pending;
+  expect(value.status).toBe('timeout');
+  expect(value.value).toHaveLength(1);
+  expect(value.limitation).toContain('partial');
+  expect(Peer.latest.closed).toBe(true);
+});

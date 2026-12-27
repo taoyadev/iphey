@@ -1,8 +1,8 @@
-import type { Metadata } from 'next';
+import { buildPageMetadata } from '@/lib/seo';
 import LeaksClient from './LeaksClient';
 import { SITE_NAME, SITE_URL } from '@/lib/site';
 
-const title = 'Leaks';
+const title = 'Check your HTTP exit and WebRTC';
 const description =
   'Inspect your HTTP exit and optional WebRTC observations. DNS and independent IPv4/IPv6 path tests are not provided.';
 const canonical = `${SITE_URL}/leaks`;
@@ -26,22 +26,7 @@ const breadcrumbJsonLd = {
   ],
 };
 
-export const metadata: Metadata = {
-  title,
-  description,
-  alternates: {
-    canonical,
-  },
-  openGraph: {
-    title: `${title} | ${SITE_NAME}`,
-    description,
-    url: canonical,
-  },
-  twitter: {
-    title: `${title} | ${SITE_NAME}`,
-    description,
-  },
-};
+export const metadata = buildPageMetadata({ title, description, path: '/leaks' });
 
 export default function LeaksPage() {
   return (

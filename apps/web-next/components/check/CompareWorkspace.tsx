@@ -134,6 +134,24 @@ export default function CompareWorkspace() {
                 <details key={row.field} className="rounded-xl border border-white/10 p-4">
                   <summary className="min-h-11 break-all">
                     {row.field} · {row.status}
+                    {row.reason === 'collector-mismatch' && (
+                      <span className="block break-normal text-sm text-slate-300">
+                        Collection methods differ.
+                        {left?.observations[row.field]?.status === 'timeout' && ' The baseline check timed out.'}
+                        {right?.observations[row.field]?.status === 'timeout' && ' The current check timed out.'}
+                        {' '}Repeat both checks with the same method.
+                      </span>
+                    )}
+                    {row.reason === 'source-mismatch' && (
+                      <span className="block break-normal text-sm text-slate-300">
+                        The sources differ or could not be verified. Repeat with the same source.
+                      </span>
+                    )}
+                    {row.status === 'missing' && row.field.startsWith('permissions.') && (
+                      <span className="block break-normal text-sm text-slate-300">
+                        This permission was unreadable in one or both checks.
+                      </span>
+                    )}
                   </summary>
                   <div className="grid gap-3 md:grid-cols-2">
                     <pre className="whitespace-pre-wrap break-all text-sm">

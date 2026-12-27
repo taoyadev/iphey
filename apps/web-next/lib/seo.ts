@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { SITE_NAME, absoluteUrl } from '@/lib/site';
+import { SITE_NAME, SITE_URL, absoluteUrl } from '@/lib/site';
 
 export interface BreadcrumbItem {
   name: string;
@@ -20,6 +20,7 @@ interface BuildMetadataOptions {
 
 export const buildPageMetadata = ({ title, description, path, keywords = [] }: BuildMetadataOptions): Metadata => {
   const canonical = absoluteUrl(path);
+  const markdown = ['/docs', '/api-reference', '/asn/13335', '/ip', '/compare'].includes(path);
 
   return {
     title,
@@ -27,15 +28,18 @@ export const buildPageMetadata = ({ title, description, path, keywords = [] }: B
     keywords,
     alternates: {
       canonical,
+      ...(markdown ? { types: { 'text/markdown': canonical + '.md' } } : {}),
     },
     openGraph: {
-      title: `${title} | ${SITE_NAME}`,
+      title,
       description,
       url: canonical,
-      type: 'article',
+      type: path.startsWith('/guides/') ? 'article' : 'website',
+      siteName: SITE_NAME,
+      images: [absoluteUrl('/og-image.svg')],
     },
     twitter: {
-      title: `${title} | ${SITE_NAME}`,
+      title,
       description,
     },
   };
@@ -81,10 +85,12 @@ export const buildArticleJsonLd = (input: {
   dateModified: input.publishedTime,
   author: {
     '@type': 'Organization',
+    '@id': `${SITE_URL}/#publisher`,
     name: SITE_NAME,
   },
   publisher: {
     '@type': 'Organization',
+    '@id': `${SITE_URL}/#publisher`,
     name: SITE_NAME,
   },
 });
@@ -103,6 +109,7 @@ export const buildDatasetJsonLd = (input: {
   keywords: input.keywords,
   creator: {
     '@type': 'Organization',
+    '@id': `${SITE_URL}/#publisher`,
     name: SITE_NAME,
   },
 });

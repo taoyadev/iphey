@@ -1,0 +1,23 @@
+# How to use iphey
+
+[HTML guide](https://iphey.org/docs) · Updated December 27, 2026
+
+## Check the browser in front of you
+
+Open [My check](https://iphey.org/) on the device in question. Review the selected checks and choose **Run check**. The server observes the caller’s HTTP exit and can use providers for IP information. If an assistant makes the request, this is the assistant’s connection. A remote request cannot run the person’s browser probes.
+
+Browser properties remain in the tab unless saved or exported. Active WebRTC contacts a STUN server and exposes a network address to it. Enable it only if wanted. Optional AI explanation is a separate action. DNS resolvers and independent IPv4 and IPv6 paths are outside this check.
+
+## Look up a specific network
+
+- [IP lookup](https://iphey.org/ip.md) takes one address. A URL with an address can appear in logs and history. For a local example, type 192.0.2.1 into the form.
+- [ASN lookup](https://iphey.org/asn) searches a built-in directory. [AS13335](https://iphey.org/asn/13335) shows a complete example without JavaScript. A country in the directory is a registration country.
+- [Read API](https://iphey.org/api-reference.md) covers the HTTP caller, an explicitly supplied IP and an ASN. The legacy report submission has no role in retrieving browser records.
+
+## Compare and recover
+
+Save a baseline, change one setting, then run and save the same checks. Use [Compare](https://iphey.org/compare.md) in the same browser. Opening history runs no new test. If storage is unavailable, export before leaving the tab. The default export omits measured values. Technical export includes chosen values and can be sensitive.
+
+A blocked check may reflect a deliberate privacy setting. Keep that setting if intended. Retry a timeout under the same conditions. A stale result retains its original retrieval time. A missing value, an empty WebRTC result or a difference between two addresses cannot establish a leak or prove anonymity.
+
+[Data handling and deletion](https://iphey.org/privacy) · [OpenAPI](https://iphey.org/openapi.json)

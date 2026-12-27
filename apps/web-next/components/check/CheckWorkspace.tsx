@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { SITE_NAME } from '@/lib/site';
 import { cn } from '@/lib/utils';
 import dynamic from 'next/dynamic';
 const ExplainObservation = dynamic(() => import('./ExplainObservation'), {
@@ -35,6 +36,7 @@ export default function CheckWorkspace({
   embedded?: boolean;
 }) {
   const Heading = embedded ? 'h2' : 'h1';
+  const isHome = !fixed && !embedded && initialPreset === 'environment';
   const [ready, setReady] = useState(false);
   useEffect(() => {
     setReady(true);
@@ -96,12 +98,13 @@ export default function CheckWorkspace({
     <section id="interactive-analysis" className="space-y-6 scroll-mt-28">
       <div className="grid gap-6 lg:grid-cols-[1.1fr,1fr]">
         <div className="space-y-5">
-          <p className="text-sm font-medium text-accent">IPhey · Check, understand, adjust, compare</p>
+          <p className="text-sm font-medium text-accent">{SITE_NAME} · Browser and network tools</p>
           <Heading className="text-3xl font-semibold tracking-tight text-white md:text-5xl">
             {titles[initialPreset] ?? 'Check your browser and connection'}
           </Heading>
           <p className="text-slate-300">
-            See the information exposed by your browser, inspect your connection, and compare changes.
+            Choose Run check to see what this browser reports. Connection checks contact our server and may use IP data providers.
+            Browser measurements stay in this tab unless you save or export them.
           </p>
           {!fixed && (
             <label className="block space-y-2">
@@ -152,6 +155,9 @@ export default function CheckWorkspace({
               </Link>
             </p>
           </details>
+          <noscript>
+            <p>Interactive checks need JavaScript. You can still read the <a className="text-accent underline" href="/docs">guide</a> or the <a className="text-accent underline" href="/asn/13335">AS13335 directory entry</a>.</p>
+          </noscript>
           <div className="flex flex-wrap gap-3">
             <button
               className={cn(controlClass, 'bg-accent text-slate-950 font-semibold')}
@@ -175,6 +181,23 @@ export default function CheckWorkspace({
           <p role="status" aria-live="polite">
             {message}
           </p>
+          {isHome && !record && !running && (
+            <nav aria-label="Other tasks" className="divide-y divide-white/10 border-t border-white/10">
+              {[
+                ['/ip', 'Look up an IP address', 'Inspect one address you choose.'],
+                ['/asn/13335', 'Read an ASN directory entry', 'See the network behind AS13335 without running a check.'],
+                ['/compare', 'Compare saved checks', 'Use two records from this browser.'],
+              ].map(([href, label, detail]) => (
+                <Link key={href} href={href} className="group flex items-center justify-between gap-3 py-3">
+                  <span>
+                    <span className="font-medium text-accent group-hover:underline">{label}</span>
+                    <span className="mt-1 block text-sm text-slate-300">{detail}</span>
+                  </span>
+                  <span aria-hidden="true" className="text-accent">→</span>
+                </Link>
+              ))}
+            </nav>
+          )}
           {record && (
             <>
               <p>

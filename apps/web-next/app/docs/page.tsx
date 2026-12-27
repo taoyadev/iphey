@@ -10,6 +10,49 @@ export default function DocsPage() {
   return (
     <PageLayout>
       <h1 className="text-4xl font-semibold">Help with your check</h1>
+      <section className="space-y-4">
+        <h2 className="text-2xl font-semibold">Which question are you asking?</h2>
+        <ul className="space-y-3 text-slate-300">
+          <li>
+            <Link className="text-accent underline" href="/">
+              Check this browser
+            </Link>{' '}
+            to see the HTTP exit for its own request and the browser properties you select.
+          </li>
+          <li>
+            <Link className="text-accent underline" href="/ip">
+              Look up one IP
+            </Link>{' '}
+            to inspect a specific address. Choose an address you are authorized to send.
+          </li>
+          <li>
+            <Link className="text-accent underline" href="/asn/13335">
+              Read an ASN entry
+            </Link>{' '}
+            to identify a network from the built-in directory. No browser check is needed.
+          </li>
+          <li>
+            <Link className="text-accent underline" href="/compare">
+              Compare saved checks
+            </Link>{' '}
+            in the same browser. A remote assistant cannot open your history.
+          </li>
+        </ul>
+        <p>
+          An assistant calling the connection API measures its own request. To check your device, open this site on that
+          device and choose Run check.
+        </p>
+        <p className="text-sm text-slate-400">
+          Updated <time dateTime="2026-12-27">December 27, 2026</time> ·{' '}
+          <a className="text-accent underline" href="/docs.md">
+            Markdown guide
+          </a>{' '}
+          ·{' '}
+          <Link className="text-accent underline" href="/api-reference">
+            Read API examples
+          </Link>
+        </p>
+      </section>
       <nav className="flex flex-wrap gap-5">
         {[
           ['start', 'Start and repeat'],
@@ -75,7 +118,8 @@ export default function DocsPage() {
         <p>
           Save on this device writes a versioned local record. If storage is blocked or full, the report remains in this
           tab. Export before leaving. Compare checks collector version, rule version, scope and source. Legacy records
-          are retained but not treated as comparable new scans.
+          remain separate. A permission counts only when both states are readable. A missing provider or a timeout
+          leaves the affected check unresolved.
         </p>
         <p>
           Redacted exports omit measured values and identifiers. Technical export includes the values you explicitly

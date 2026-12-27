@@ -1,24 +1,59 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import type { buildAsnAnalysis } from '../../../../src/utils/asnAnalysis';
 import { parseIP, parseASN, asnCategory } from '../../../../src/utils/networkInput';
 import type { NormalizedIpInsight } from '../../../../src/types/ip';
 import { fetchWithApiFallback, describeApiFailure } from '@/lib/api';
 import { controlClass } from './CheckWorkspace';
 
+type DirectoryEntry = ReturnType<typeof buildAsnAnalysis>['info'];
+
+function NetworkEntry({ info }: { info: DirectoryEntry }) {
+  return (
+    <section className="space-y-3 rounded-2xl border border-white/10 bg-surface/60 p-5">
+      <h2 className="text-2xl font-semibold text-white">
+        AS{info.asn} · {info.org_name}
+      </h2>
+      <p>{info.description}</p>
+      <dl className="grid gap-4 text-sm sm:grid-cols-3">
+        <div>
+          <dt className="text-slate-400">Registration country</dt>
+          <dd>{info.country ?? 'Unknown'}</dd>
+        </div>
+        <div>
+          <dt className="text-slate-400">Network type</dt>
+          <dd>{info.network_type}</dd>
+        </div>
+        <div>
+          <dt className="text-slate-400">Source</dt>
+          <dd>iphey built-in directory</dd>
+        </div>
+      </dl>
+      <p className="text-sm text-slate-300">
+        Registration country describes the organization. It cannot locate a visitor or establish current routing.
+      </p>
+    </section>
+  );
+}
+
 export default function LookupWorkspace({
   kind = 'ip',
   initialValue = '',
+  directoryEntry,
 }: {
   kind?: 'ip' | 'asn';
   initialValue?: string;
+  directoryEntry?: DirectoryEntry;
 }) {
   const [input, setInput] = useState(initialValue);
   const [result, setResult] = useState<Record<string, unknown> | null>(null);
-  const [message, setMessage] = useState('Enter an address or choose Use my IP. No query has run.');
+  const [message, setMessage] = useState('');
+  const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => {
+    setReady(true);
     const value = new URLSearchParams(window.location.search).get(kind);
     if (value) setInput(value.slice(0, 80));
     return () => controller.current?.abort();
@@ -34,7 +69,7 @@ export default function LookupWorkspace({
       if ((kind === 'ip' && !parsed) || (kind === 'asn' && asn === null)) {
         setMessage(
           kind === 'ip'
-            ? 'Enter one valid IPv4 or IPv6 address, for example 1.1.1.1 or 2606:4700:4700::1111. URLs, CIDRs and batches are not supported.'
+            ? 'Enter one valid IPv4 or IPv6 address, for example 192.0.2.1 or 2001:db8::1. URLs, CIDRs and batches are not supported.'
             : 'Enter an ASN such as AS13335 or 13335. Decimals, trailing text and reserved sentinel values are not accepted.'
         );
         setLoading(false);
@@ -42,7 +77,7 @@ export default function LookupWorkspace({
       }
       if (parsed && parsed.category !== 'public') {
         setResult({ ip: parsed.ip, family: parsed.family, category: parsed.category });
-        setMessage('Special-use address. Classified locally; no external geolocation request was made.');
+        setMessage('Special-use address. Classified locally. No provider lookup was made.');
         setLoading(false);
         return;
       }
@@ -53,7 +88,7 @@ export default function LookupWorkspace({
           status: 'special-use',
           source: 'IANA special-purpose ASN classification',
         });
-        setMessage('Special-use ASN. Classified locally; no external query was made.');
+        setMessage('Special-use ASN. Classified locally. No external query was made.');
         setLoading(false);
         return;
       }
@@ -104,14 +139,39 @@ export default function LookupWorkspace({
   }
   const ip = result as Partial<NormalizedIpInsight> | null;
   const shareValue = result?.ip ?? result?.asn;
+  const selectedEntry = !result && input === initialValue ? directoryEntry : undefined;
+  const hint =
+    kind === 'ip'
+      ? 'Lookup IP sends the entered public address. Use my IP checks the exit of this browser’s request.'
+      : 'Enter one ASN, such as AS13335. Lookup ASN searches the built-in directory.';
   return (
     <section className="space-y-6">
-      <h1 className="text-4xl font-semibold">{kind === 'ip' ? 'Look up an IP address' : 'Look up an ASN'}</h1>
+      <h1 className="text-4xl font-semibold">
+        {kind === 'ip'
+          ? 'Look up an IP address'
+          : selectedEntry
+            ? 'AS' + selectedEntry.asn + ' directory entry'
+            : 'Look up an ASN'}
+      </h1>
       <p className="text-slate-300">
         {kind === 'ip'
-          ? 'Inspect network ownership, estimated location and provider observations for one address.'
+          ? 'Look up one address you have permission to check. Public addresses may be sent to an IP data provider. Special-use addresses are classified in this browser.'
           : 'Search the built-in ASN directory. Registration country, IP location and network coverage are separate facts.'}
       </p>
+      {selectedEntry && <NetworkEntry info={selectedEntry} />}
+      <noscript>
+        <p>
+          Interactive lookup needs JavaScript.{' '}
+          <a className="text-accent underline" href="/asn/13335">
+            Read the AS13335 entry
+          </a>{' '}
+          or{' '}
+          <a className="text-accent underline" href="/api-reference">
+            use the read API
+          </a>
+          .
+        </p>
+      </noscript>
       <form
         className="flex flex-wrap items-end gap-3"
         onSubmit={e => {
@@ -127,15 +187,15 @@ export default function LookupWorkspace({
             maxLength={80}
             autoComplete="off"
             spellCheck={false}
-            placeholder={kind === 'ip' ? '1.1.1.1 or 2606:4700:4700::1111' : 'AS13335'}
+            placeholder={kind === 'ip' ? '192.0.2.1 or 2001:db8::1' : 'AS13335'}
             onChange={e => setInput(e.target.value)}
           />
         </label>
-        <button className={controlClass} disabled={loading} type="submit">
+        <button className={controlClass} disabled={!ready || loading} type="submit">
           {loading ? 'Looking up…' : kind === 'ip' ? 'Lookup IP' : 'Lookup ASN'}
         </button>
         {kind === 'ip' && (
-          <button className={controlClass} disabled={loading} type="button" onClick={() => void lookup(true)}>
+          <button className={controlClass} disabled={!ready || loading} type="button" onClick={() => void lookup(true)}>
             Use my IP
           </button>
         )}
@@ -146,12 +206,47 @@ export default function LookupWorkspace({
         )}
       </form>
       <p role="status" aria-live="polite">
-        {message}
+        {message || hint}
       </p>
+      {!result && !loading && !directoryEntry && (
+        <p className="text-sm text-slate-300">
+          {kind === 'ip' ? (
+            <>
+              Try{' '}
+              <button
+                type="button"
+                disabled={!ready}
+                className="text-accent underline"
+                onClick={() => {
+                  setInput('192.0.2.1');
+                  setMessage('Choose Lookup IP to classify this documentation address locally.');
+                }}
+              >
+                192.0.2.1
+              </button>{' '}
+              to see a local classification. The example fills the field only.
+            </>
+          ) : (
+            <Link className="text-accent underline" href="/asn/13335">
+              Read the AS13335 directory entry without a request to the API
+            </Link>
+          )}
+        </p>
+      )}
       {result && (
         <div className="space-y-5 rounded-2xl border border-white/10 bg-surface/60 p-5">
-          <h2 className="break-all text-2xl font-semibold">{String(shareValue ?? 'Query result')}</h2>
-          {kind === 'ip' && (
+          {kind === 'asn' && result.status === 'success' && result.info ? (
+            <NetworkEntry info={result.info as DirectoryEntry} />
+          ) : (
+            <h2 className="break-all text-2xl font-semibold">
+              {kind === 'asn' && 'AS'}
+              {String(shareValue ?? 'Query result')}
+            </h2>
+          )}
+          {result.category && result.category !== 'public' ? (
+            <p>Local classification · {String(result.category)}</p>
+          ) : null}
+          {kind === 'ip' && !result.category && (
             <dl className="grid gap-4 sm:grid-cols-2">
               {Object.entries({
                 'Address family': parseIP(String(result.ip))?.family,
@@ -187,16 +282,16 @@ export default function LookupWorkspace({
               {JSON.stringify(result, null, 2)}
             </pre>
           </details>
-          {ip?.asn && (
+          {kind === 'ip' && ip?.asn && (
             <Link className="text-accent underline" href={`/asn?asn=${encodeURIComponent(ip.asn)}`}>
               Look up {ip.asn}
             </Link>
           )}
           <div className="flex flex-wrap gap-3">
             {(typeof shareValue === 'string' || typeof shareValue === 'number') && (
-              <Link className={controlClass} href={`/${kind}?${kind}=${encodeURIComponent(String(shareValue))}`}>
-                Shareable query link
-              </Link>
+              <a className={controlClass} href={`/${kind}?${kind}=${encodeURIComponent(String(shareValue))}`}>
+                Open a link containing this {kind === 'ip' ? 'address' : 'ASN'}
+              </a>
             )}
             <button
               className={controlClass}

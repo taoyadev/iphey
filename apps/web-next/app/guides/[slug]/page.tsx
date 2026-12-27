@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: GuidePageProps): Promise<Meta
     title: guide.title,
     description: guide.description,
     path: `/guides/${guide.slug}`,
-    keywords: [guide.category.toLowerCase(), 'browser fingerprinting', 'IPhey guide'],
+    keywords: [guide.category.toLowerCase(), 'browser fingerprinting', 'iphey guide'],
   });
 }
 

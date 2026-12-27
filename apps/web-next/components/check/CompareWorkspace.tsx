@@ -54,9 +54,10 @@ export default function CompareWorkspace() {
     <div className="space-y-6">
       <h1 className="text-4xl font-semibold">Compare before and after</h1>
       <p className="text-slate-300">
-        Save a baseline, change one setting or switch networks, then repeat the same check and save again. Records stay
-        on this device.
+        Choose two checks saved in this browser. Comparing them runs no new check and sends no records.
+        To start, save a baseline, change one setting and save a second check with the same scope.
       </p>
+      <noscript><p>To read locally saved checks, enable JavaScript in the browser that saved them. <a href="/compare.md" className="text-accent underline">Read the comparison guide</a>.</p></noscript>
       <p role="status">{message}</p>
       {legacy.length > 0 && (
         <p className="text-amber-200">

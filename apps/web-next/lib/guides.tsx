@@ -147,7 +147,7 @@ export const GUIDES: GuideMeta[] = [
   },
   {
     slug: 'how-iphey-scores-digital-identity',
-    title: 'IPhey observation methods and compatibility rules',
+    title: 'iphey observation methods and compatibility rules',
     description:
       'The current workspace uses schema version 2, collector 2.0.0 and rules observations-1. It presents observed values and limitations instead of a population uniqueness percentage or a judgment about a person.',
     publishedAt: '2026-11-06',

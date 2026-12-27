@@ -2,31 +2,15 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { SITE_NAME, SITE_URL } from '@/lib/site';
 
+const title = `${SITE_NAME} – Browser and connection checks`;
+const description =
+  'Check this browser and its HTTP exit, look up a specific IP or ASN, or compare two checks saved in this browser.';
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   other: { 'iphey-release': process.env.NEXT_PUBLIC_RELEASE_SHA ?? 'development' },
-  title: {
-    default: `${SITE_NAME} - Browser and Connection Checks`,
-    template: `%s | ${SITE_NAME}`,
-  },
-  description: 'Check your browser and connection, inspect observed evidence and compare changes on this device.',
-  keywords: [
-    'browser fingerprinting',
-    'digital privacy',
-    'IP reputation',
-    'fingerprint detection',
-    'online tracking',
-    'privacy tool',
-    'browser tracking',
-    'digital identity',
-    'proxy testing',
-    'VPN testing',
-    'anti-fingerprinting',
-    'browser diagnostics',
-    'canvas fingerprinting',
-    'WebGL fingerprinting',
-  ],
-  authors: [{ name: `${SITE_NAME} Team`, url: SITE_URL }],
+  title,
+  description,
   creator: SITE_NAME,
   publisher: SITE_NAME,
   manifest: '/site.webmanifest',
@@ -41,9 +25,8 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_US',
     url: SITE_URL,
-    title: `${SITE_NAME} - Browser and Connection Checks`,
-    description:
-      'Inspect browser and connection observations, their sources and limitations, and compare saved measurements.',
+    title,
+    description,
     siteName: SITE_NAME,
     images: [
       {
@@ -56,9 +39,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: `${SITE_NAME} - Browser and Connection Checks`,
-    description:
-      'Inspect browser and connection observations, their sources and limitations, and compare saved measurements.',
+    title,
+    description,
     images: ['/og-image.svg'],
   },
   robots: {
@@ -74,6 +56,7 @@ export const metadata: Metadata = {
   },
   alternates: {
     canonical: SITE_URL,
+    types: { 'text/markdown': '/index.md' },
   },
 };
 
@@ -85,18 +68,22 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  // Enhanced Structured Data for SEO with FAQs
+  const publisher = { '@id': `${SITE_URL}/#publisher` };
   const structuredData = {
     '@context': 'https://schema.org',
-    '@type': 'WebSite',
-    name: SITE_NAME,
-    url: SITE_URL,
-    description: 'Check browser and connection observations, inspect evidence and compare saved measurements.',
+    '@graph': [
+      { '@type': 'Organization', ...publisher, name: SITE_NAME, url: SITE_URL },
+      { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, name: SITE_NAME, url: SITE_URL, publisher, description },
+    ],
   };
 
   return (
     <html lang="en" className="dark">
       <head>
+        <link rel="describedby" type="text/plain" href="/llms.txt" />
+        <link rel="service-desc" type="application/json" href="/openapi.json" />
+        <link rel="service-doc" type="text/html" href="/api-reference" />
+        <link rel="api-catalog" type="application/linkset+json" href="/.well-known/api-catalog" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
       </head>
       <body className="antialiased bg-background text-foreground">{children}</body>

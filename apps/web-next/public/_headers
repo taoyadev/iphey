@@ -1,0 +1,31 @@
+# Discovery links describe existing tools and read-only APIs.
+/
+  Link: <https://iphey.org/index.md>; rel="alternate"; type="text/markdown", <https://iphey.org/llms.txt>; rel="describedby"; type="text/plain", <https://iphey.org/.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json", <https://iphey.org/openapi.json>; rel="service-desc"; type="application/json", <https://iphey.org/api-reference>; rel="service-doc"; type="text/html"
+
+/docs
+  Link: <https://iphey.org/docs.md>; rel="alternate"; type="text/markdown"
+
+/api-reference
+  Link: <https://iphey.org/api-reference.md>; rel="alternate"; type="text/markdown", <https://iphey.org/openapi.json>; rel="service-desc"; type="application/json"
+
+/*.md
+  Content-Type: text/markdown; charset=utf-8
+
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+
+/openapi.json
+  Content-Type: application/json; charset=utf-8
+
+/.well-known/api-catalog
+  Content-Type: application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"
+  Link: <https://iphey.org/.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json", <https://iphey.org/openapi.json>; rel="service-desc"; type="application/json"
+
+/asn/13335
+  Link: <https://iphey.org/asn/13335.md>; rel="alternate"; type="text/markdown"
+
+/compare
+  Link: <https://iphey.org/compare.md>; rel="alternate"; type="text/markdown"
+
+/ip
+  Link: <https://iphey.org/ip.md>; rel="alternate"; type="text/markdown"

@@ -1,0 +1,39 @@
+{
+  "linkset": [
+    {
+      "anchor": "https://iphey.org/.well-known/api-catalog",
+      "item": [
+        {
+          "href": "https://api.iphey.org",
+          "title": "iphey public API"
+        }
+      ]
+    },
+    {
+      "anchor": "https://api.iphey.org",
+      "service-desc": [
+        {
+          "href": "https://iphey.org/openapi.json",
+          "type": "application/json",
+          "title": "Public read endpoints — OpenAPI 3.1"
+        }
+      ],
+      "service-doc": [
+        {
+          "href": "https://iphey.org/api-reference",
+          "type": "text/html"
+        },
+        {
+          "href": "https://iphey.org/api-reference.md",
+          "type": "text/markdown"
+        }
+      ],
+      "status": [
+        {
+          "href": "https://api.iphey.org/api/health",
+          "type": "application/json"
+        }
+      ]
+    }
+  ]
+}

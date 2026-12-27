@@ -1,4 +1,4 @@
-export const SITE_NAME = 'IPhey';
+export const SITE_NAME = 'iphey';
 export const SITE_HOST = 'iphey.org';
 export const SITE_URL = 'https://iphey.org';
 export const API_URL = 'https://api.iphey.org';

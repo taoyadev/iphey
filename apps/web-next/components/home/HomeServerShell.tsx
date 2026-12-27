@@ -5,6 +5,7 @@ export function HomeServerShell() {
       <h2 className="text-2xl font-semibold">Understand what you observed</h2>
       <div className="mt-4 flex flex-wrap gap-4">
         {[
+          ['/docs', 'How to use these checks'],
           ['/guides', 'Practical guides'],
           ['/fingerprinting/canvas', 'Canvas test'],
           ['/fingerprinting/webgl', 'WebGL test'],
@@ -18,8 +19,7 @@ export function HomeServerShell() {
         ))}
       </div>
       <p className="mt-4 text-sm text-slate-400">
-        These tools describe measurements and differences. They do not measure population uniqueness or certify that a
-        connection is safe.
+        iphey is an independent tool. An assistant calling the API sees its own connection. It cannot inspect this browser or retrieve your saved checks. A check cannot establish anonymity or safety.
       </p>
     </section>
   );

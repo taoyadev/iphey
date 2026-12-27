@@ -2,16 +2,17 @@ import Link from 'next/link';
 import { PageLayout } from '@/components/Layout/PageLayout';
 import { buildPageMetadata } from '@/lib/seo';
 import { API_URL } from '@/lib/site';
+import { buildAsnAnalysis } from '../../../../src/utils/asnAnalysis';
 export const metadata = buildPageMetadata({
   title: 'API reference',
-  description: 'Observation, IP, ASN and legacy report contracts for the IPhey Worker.',
+  description: 'Observation, IP, ASN and legacy report contracts for the iphey Worker.',
   path: '/api-reference',
 });
 const endpoints = [
   [
     'GET',
     '/api/v2/connection',
-    'Current HTTP exit and independent enrichment status. The response is no-store; an unavailable provider does not erase the observed HTTP exit.',
+    'The HTTP exit belongs to the caller. An assistant sees its own exit. IP enrichment can contact providers. If it fails, HTTP 200 can still contain an observed ip.value with enrichment.status set to unavailable.',
   ],
   [
     'GET',
@@ -26,7 +27,7 @@ const endpoints = [
   [
     'POST',
     '/api/v1/report',
-    'Legacy rule report. Supply fingerprint.userAgent plus measured Canvas and Audio hashes and a WebGL renderer, using nested objects or the legacy canvasFingerprint, audioFingerprint and webglRenderer fields. An ip is optional when the request IP is available. Missing measurements are not fabricated. This processes supplied fingerprint fields on the Worker. It is not a statistical uniqueness test. Missing risk evidence returns unavailable instead of a fabricated score.',
+    'Separate legacy submission. This does not retrieve a saved result. Never submit a local record as part of a lookup. Legacy clients supply fingerprint.userAgent plus measured Canvas and Audio hashes and a WebGL renderer, using nested objects or the legacy canvasFingerprint, audioFingerprint and webglRenderer fields. An ip is optional when the request IP is available. Missing measurements are not fabricated. This processes supplied fingerprint fields on the Worker. It is not a statistical uniqueness test. Missing risk evidence returns unavailable instead of a fabricated score.',
   ],
   ['GET', '/api/health', 'Worker reachability only; not a guarantee of provider health.'],
   [
@@ -36,12 +37,51 @@ const endpoints = [
   ],
 ];
 export default function APIPage() {
+  const example = buildAsnAnalysis(13335);
   return (
     <PageLayout>
-      <h1 className="text-4xl font-semibold">Worker API reference</h1>
+      <h1 className="text-4xl font-semibold">IP and ASN API reference</h1>
       <p>
-        Base URL: <code className="break-all">{API_URL}</code>. Production execution belongs to the Worker. Example
-        paths below are the contract of this version.
+        Read from <code className="break-all">{API_URL}</code> without a key. The three documented GET operations cannot
+        run a browser fingerprint test or open a saved report.
+      </p>
+      <nav className="flex flex-wrap gap-5 text-accent underline" aria-label="Machine-readable documentation">
+        <a href="/openapi.json">OpenAPI 3.1</a>
+        <a href="/api-reference.md">Markdown reference</a>
+        <a href="/.well-known/api-catalog">API catalog</a>
+        <a href="/llms.txt">Assistant guide</a>
+      </nav>
+      <section id="asn" className="space-y-3 rounded-2xl border border-white/10 bg-surface/60 p-5">
+        <h2 className="text-2xl font-semibold">Which organization is listed for AS13335?</h2>
+        <pre className="overflow-x-auto rounded-lg bg-background p-4">{`curl -fsS '${API_URL}/api/v1/asn/13335'`}</pre>
+        <p>
+          For <code>status=success</code>, read <code>info.org_name</code>. The directory lists {example.info.org_name}{' '}
+          for AS{example.asn}. The registration country ({example.info.country}) cannot locate a user.
+        </p>
+        <p>
+          Cite the{' '}
+          <Link href="/asn/13335" className="text-accent underline">
+            AS13335 entry
+          </Link>{' '}
+          and name the source <code>{example.source}</code>. The source date is unknown. The response timestamp only
+          records when the reply was generated.
+        </p>
+        <p>
+          HTTP 200 with <code>no-result</code> means the directory has no entry. AS64496 returns{' '}
+          <code>special-use</code> for documentation. Neither result identifies an operator.
+        </p>
+      </section>
+      <p>
+        For a local IP example, enter <code>192.0.2.1</code> in{' '}
+        <Link href="/ip" className="text-accent underline">
+          IP lookup
+        </Link>
+        . This documentation address is classified locally. Sending it to <code>/api/ip/192.0.2.1</code> returns 422.
+        Only submit a public address with permission. To inspect a user’s own browser, have them{' '}
+        <Link href="/" className="text-accent underline">
+          run a check
+        </Link>{' '}
+        on that device.
       </p>
       <div className="space-y-5">
         {endpoints.map(([method, path, description]) => (
@@ -54,57 +94,11 @@ export default function APIPage() {
         ))}
       </div>
       <section className="space-y-3">
-        <h2 className="text-2xl font-semibold">Example request</h2>
-        <pre className="overflow-auto rounded-xl bg-surface p-4">{`curl '${API_URL}/api/ip/1.1.1.1'`}</pre>
-        <p>
-          Use the{' '}
-          <Link className="text-accent underline" href="/ip">
-            IP lookup
-          </Link>{' '}
-          or{' '}
-          <Link className="text-accent underline" href="/asn">
-            ASN lookup
-          </Link>{' '}
-          for a bounded interactive request.
-        </p>
-      </section>
-      <section className="space-y-3">
-        <h2 className="text-2xl font-semibold">Observation response</h2>
-        <pre className="overflow-auto whitespace-pre-wrap rounded-xl bg-surface p-4">
-          {JSON.stringify(
-            {
-              schemaVersion: 2,
-              requestId: 'request-id',
-              ip: {
-                status: 'observed',
-                value: '203.0.113.10',
-                source: 'HTTP request at Cloudflare',
-                observedAt: 0,
-                limitation: 'This request only',
-              },
-              enrichment: {
-                status: 'unavailable',
-                value: null,
-                source: 'IP providers',
-                observedAt: 0,
-                limitation: 'No provider result',
-              },
-            },
-            null,
-            2
-          )}
-        </pre>
-        <p className="text-sm text-slate-400">
-          Illustrative response using a documentation address and placeholder timestamps. HTTP 200 can contain partial
-          evidence.
-        </p>
-      </section>
-      <section className="space-y-3">
         <h2 className="text-2xl font-semibold">Limits, errors and cache</h2>
         <p>
-          Input errors return 400, special-use IP queries 422, oversized request bodies 413, unavailable providers 503,
-          and unknown API routes 404. Request bodies are limited to 64 KiB. Read the error code and request ID where
-          supplied; internal provider error bodies are not a public contract.
+          Fix malformed input before retrying a 400. Special-use IP queries return 422, oversized request bodies 413,
+          unavailable providers 503, and unknown API routes 404. Request bodies are limited to 64 KiB. Read the error
+          code and request ID where supplied; internal provider error bodies are not a public contract.
         </p>
         <p>
           Each uncached IP lookup attempts at most three configured providers, once each, with a shared 7.5-second
@@ -113,11 +107,14 @@ export default function APIPage() {
           cached result retains its original fetchedAt.
         </p>
         <p>
-          No global rate-limit guarantee is made by this version. A bounded per-instance limit protects request work; it
-          is not a globally coordinated quota. Legacy enhanced risk endpoints can be unavailable when providers have not
-          supplied a risk score.
+          For HTTP 429, wait for Retry-After when present. For a 503, use retryable when supplied and retry later. A
+          missing result leaves the requested facts unknown. Legacy enhanced risk endpoints can be unavailable when
+          providers have not supplied a risk score.
         </p>
       </section>
+      <p className="text-sm text-slate-400">
+        Reference updated <time dateTime="2026-12-27">December 27, 2026</time>.
+      </p>
     </PageLayout>
   );
 }

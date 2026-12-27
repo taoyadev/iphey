@@ -1,7 +1,7 @@
 {
-  "name": "IPhey - Digital Identity Inspector",
-  "short_name": "IPhey",
-  "description": "Browser fingerprint and IP reputation analysis tool for digital identity inspection",
+  "name": "iphey",
+  "short_name": "iphey",
+  "description": "Check this browser, look up a network or compare measurements saved on this device.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0b0f17",

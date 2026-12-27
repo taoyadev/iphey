@@ -3,7 +3,7 @@ import { PageLayout } from '@/components/Layout/PageLayout';
 import { buildPageMetadata } from '@/lib/seo';
 export const metadata = buildPageMetadata({
   title: 'Data handling and privacy',
-  description: 'What IPhey collects locally, sends to providers, caches and saves on your device.',
+  description: 'What iphey collects locally, sends to providers, caches and saves on your device.',
   path: '/privacy',
 });
 export default function PrivacyPage() {
@@ -18,7 +18,7 @@ export default function PrivacyPage() {
         {[
           [
             'Browser checks',
-            'After Run check, IPhey reads basic browser properties such as language, timezone and screen dimensions. Canvas, WebGL, silent Audio and bounded font measurements require the selected probe scope. The current workspace keeps these measurements in this tab; it does not send the fingerprint to the Worker. No precise geolocation is requested.',
+            'After Run check, iphey reads basic browser properties such as language, timezone and screen dimensions. Canvas, WebGL, silent Audio and bounded font measurements require the selected probe scope. The current workspace keeps these measurements in this tab; it does not send the fingerprint to the Worker. No precise geolocation is requested.',
           ],
           [
             'Connection and IP providers',

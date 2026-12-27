@@ -1,3 +1,4 @@
+import { SITE_NAME } from '@/lib/site';
 import { Shield, ExternalLink } from 'lucide-react';
 
 export const Footer = () => {
@@ -35,7 +36,7 @@ export const Footer = () => {
                 <Shield className="relative h-8 w-8 text-accent" strokeWidth={2} />
               </div>
               <div className="flex flex-col">
-                <span className="text-xl font-bold text-white tracking-tight">IPhey</span>
+                <span className="text-xl font-bold text-white tracking-tight">{SITE_NAME}</span>
                 <span className="text-[10px] text-slate-400 -mt-1 tracking-wider uppercase">
                   Browser and connection checks
                 </span>
@@ -111,7 +112,7 @@ export const Footer = () => {
         <div className="py-6 border-t border-white/5">
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <p className="text-xs text-slate-500 text-center">
-              © {currentYear} IPhey Browser and connection checks. All rights reserved.
+              © {currentYear} {SITE_NAME} Browser and connection checks. All rights reserved.
             </p>
           </div>
         </div>

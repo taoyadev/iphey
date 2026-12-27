@@ -7,7 +7,7 @@ import { getAllGuides } from '@/lib/guides';
 
 export const metadata: Metadata = buildPageMetadata({
   title: 'Guides',
-  description: 'Long-form guides on browser fingerprinting, VPN leak testing, IP reputation, and IPhey methodology.',
+  description: 'Long-form guides on browser fingerprinting, VPN leak testing, IP reputation, and iphey methodology.',
   path: '/guides',
   keywords: ['browser fingerprinting guides', 'VPN leak guide', 'IP reputation guide', 'fingerprint privacy'],
 });
@@ -18,8 +18,8 @@ const breadcrumb = buildBreadcrumbJsonLd([
 ]);
 
 const article = buildArticleJsonLd({
-  title: 'IPhey guides',
-  description: 'Long-form guides on browser fingerprinting, VPN leak testing, and digital identity scoring.',
+  title: 'iphey guides',
+  description: 'Long-form guides on browser fingerprinting, VPN leak testing, and reading network observations.',
   path: '/guides',
 });
 

@@ -1,0 +1,621 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "iphey",
+    "version": "2026-12-27",
+    "description": "Three existing public GET operations. Use the ASN directory for a network name. An IP lookup sends the supplied address. The connection route observes its HTTP caller, including an assistant’s own exit. It cannot inspect a remote user’s browser. Browser checks, saved history, AI and legacy submissions are outside these operations."
+  },
+  "servers": [
+    {
+      "url": "https://api.iphey.org",
+      "description": "iphey Worker API"
+    }
+  ],
+  "externalDocs": {
+    "description": "Examples, data handling, interpretation and errors",
+    "url": "https://iphey.org/api-reference"
+  },
+  "security": [],
+  "tags": [
+    {
+      "name": "Connection",
+      "description": "Observe the HTTP client's own exit."
+    },
+    {
+      "name": "IP lookup",
+      "description": "Look up a single explicitly supplied public address."
+    },
+    {
+      "name": "ASN lookup",
+      "description": "Read the built-in ASN directory."
+    }
+  ],
+  "paths": {
+    "/api/v2/connection": {
+      "get": {
+        "operationId": "observeConnection",
+        "tags": ["Connection"],
+        "summary": "Observe this HTTP caller's exit",
+        "description": "The HTTP exit belongs to the caller of this request. The service attempts IP enrichment, which can contact configured providers and use cached results. If unavailable, enrichment.value is null and ip.value can still be observed. Browser properties and saved checks cannot be retrieved here.",
+        "responses": {
+          "200": {
+            "description": "Observed HTTP exit with independently reported enrichment status.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionObservation"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/UnexpectedFailure"
+          },
+          "503": {
+            "description": "CLIENT_IP_UNAVAILABLE: no valid HTTP client IP was available. No location or safety conclusion is possible.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ip/{ip}": {
+      "get": {
+        "operationId": "lookupIp",
+        "tags": ["IP lookup"],
+        "summary": "Look up one supplied public IP",
+        "description": "Look up a single public IPv4 or IPv6 address. Rejects URLs, networks and lists. The address may be sent to an IP provider. Report the source and original retrieval time, including stale status. A special-use address returns 422 before provider work.",
+        "parameters": [
+          {
+            "name": "ip",
+            "in": "path",
+            "required": true,
+            "description": "One address explicitly selected for lookup. Percent-encode IPv6. The documentation examples are reserved addresses and demonstrate HTTP 422 without a provider call.",
+            "schema": {
+              "type": "string",
+              "maxLength": 45
+            },
+            "examples": {
+              "documentationIPv4": {
+                "value": "192.0.2.1"
+              },
+              "documentationIPv6": {
+                "value": "2001:db8::1"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Normalized available metadata. Omitted fields remain unknown; fetchedAt is retained for cached data.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IpInsight"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid IP address input.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The address is private, loopback, link-local or otherwise reserved and has no public geolocation.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/UnexpectedFailure"
+          },
+          "503": {
+            "description": "Usable provider data was unavailable or the shared deadline expired.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/asn/{asn}": {
+      "get": {
+        "operationId": "lookupAsn",
+        "tags": ["ASN lookup"],
+        "summary": "Look up one ASN in the built-in directory",
+        "description": "Read the built-in directory for one ASN, such as AS13335. Accepts digits with an optional AS prefix. Values must be 1 through 4294967294, excluding 23456 and 65535. No live routing, IP lookup or browser measurement occurs. An unlisted ASN returns no-result. A private-use or documentation ASN returns special-use. Only success establishes a directory match.",
+        "parameters": [
+          {
+            "name": "asn",
+            "in": "path",
+            "required": true,
+            "description": "ASN number, optionally prefixed with AS; leading/trailing whitespace is trimmed.",
+            "schema": {
+              "type": "string"
+            },
+            "examples": {
+              "number": {
+                "value": "13335"
+              },
+              "prefixed": {
+                "value": "AS13335"
+              },
+              "documentation": {
+                "value": "AS64496",
+                "summary": "Documentation ASN, status special-use"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Directory entry, explicit no-result or special-use classification. timestamp is response generation time; sourceDate is null.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsnAnalysis"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or reserved ASN input.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/UnexpectedFailure"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "headers": {
+      "RequestId": {
+        "description": "Worker-generated request identifier; some error bodies also include it.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "NoStore": {
+        "description": "HTTP response caching is disabled. Internal provider-data caching is separate.",
+        "schema": {
+          "type": "string",
+          "const": "no-store"
+        }
+      }
+    },
+    "responses": {
+      "RateLimited": {
+        "description": "RATE_LIMIT or CAPACITY_LIMIT. The current per-instance client-IP window allows at most 60 requests in 60 seconds before RATE_LIMIT, which returns Retry-After: 60. CAPACITY_LIMIT does not promise Retry-After. This is not a globally coordinated quota. Respect Retry-After when supplied and avoid immediate retry loops.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          },
+          "Retry-After": {
+            "description": "Present for RATE_LIMIT; currently the number of seconds to wait. It may be absent for CAPACITY_LIMIT.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "60"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      },
+      "UnexpectedFailure": {
+        "description": "Unexpected failure. Route handlers can return JSON, while an unhandled failure can return plain text. Inspect Content-Type before parsing; application headers may be absent on an infrastructure or unhandled failure.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          },
+          "text/plain": {
+            "schema": {
+              "type": "string"
+            },
+            "example": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "schemas": {
+      "ApiError": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Application error code or early validation message."
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "retryable": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "description": "Early input errors may contain only error. Preserve the X-Request-Id header when the body omits requestId. Provider-internal bodies are not exposed as a public contract."
+      },
+      "IpInsight": {
+        "type": "object",
+        "required": ["ip", "source", "fetchedAt"],
+        "description": "Available data for the requested public IP. Optional fields may be omitted. Location is an estimate; provider classifications and risk scores are not safety determinations or calibrated across sources.",
+        "properties": {
+          "ip": {
+            "type": "string",
+            "maxLength": 45
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "region": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "country": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "postal": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "org": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "asn": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "networkType": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "privacy": {
+            "type": "object",
+            "properties": {
+              "vpn": {
+                "type": "boolean"
+              },
+              "proxy": {
+                "type": "boolean"
+              },
+              "tor": {
+                "type": "boolean"
+              },
+              "hosting": {
+                "type": "boolean"
+              },
+              "relay": {
+                "type": "boolean"
+              },
+              "service": {
+                "type": "string",
+                "maxLength": 512
+              }
+            }
+          },
+          "riskScore": {
+            "type": "number",
+            "description": "Provider-defined score; no common range or calibration is promised."
+          },
+          "riskReasons": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "string",
+              "maxLength": 512
+            }
+          },
+          "anycast": {
+            "type": "boolean"
+          },
+          "bogon": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string",
+            "enum": ["ipbot", "ipinfo", "radar"]
+          },
+          "fetchedAt": {
+            "type": "number",
+            "description": "When the provider data was retrieved, in Unix milliseconds. Cached data retains this time; it is not the provider's observation date."
+          },
+          "cacheStatus": {
+            "type": "string",
+            "enum": ["fresh", "stale"]
+          },
+          "refreshFailed": {
+            "type": "boolean",
+            "description": "When true, a failed refresh retained bounded stale metadata."
+          }
+        }
+      },
+      "HttpIpObservation": {
+        "type": "object",
+        "required": ["status", "value", "source", "observedAt", "limitation"],
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "observed"
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 45,
+            "description": "IP of the HTTP client making this request. An agent call observes the agent's exit, not the user's device."
+          },
+          "source": {
+            "type": "string",
+            "const": "HTTP request at Cloudflare"
+          },
+          "observedAt": {
+            "type": "number",
+            "description": "Unix timestamp in milliseconds."
+          },
+          "limitation": {
+            "type": "string"
+          }
+        }
+      },
+      "ConnectionObservation": {
+        "type": "object",
+        "required": ["schemaVersion", "requestId", "ip", "enrichment"],
+        "properties": {
+          "schemaVersion": {
+            "type": "integer",
+            "const": 2
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "ip": {
+            "$ref": "#/components/schemas/HttpIpObservation"
+          },
+          "enrichment": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ObservedEnrichment"
+              },
+              {
+                "$ref": "#/components/schemas/MissingEnrichment"
+              }
+            ]
+          }
+        }
+      },
+      "ObservedEnrichment": {
+        "type": "object",
+        "required": ["status", "value", "source", "observedAt", "limitation"],
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "observed"
+          },
+          "value": {
+            "$ref": "#/components/schemas/IpInsight"
+          },
+          "source": {
+            "type": "string",
+            "enum": ["ipbot", "ipinfo", "radar"]
+          },
+          "observedAt": {
+            "type": "number",
+            "description": "Original provider data retrieval time in Unix milliseconds. The provider observation date is unknown."
+          },
+          "limitation": {
+            "type": "string"
+          }
+        }
+      },
+      "MissingEnrichment": {
+        "type": "object",
+        "required": ["status", "value", "source", "observedAt", "limitation"],
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "unavailable"
+          },
+          "value": {
+            "type": "null"
+          },
+          "source": {
+            "type": "string",
+            "const": "IP providers"
+          },
+          "observedAt": {
+            "type": "number",
+            "description": "Unix timestamp in milliseconds."
+          },
+          "limitation": {
+            "type": "string"
+          }
+        }
+      },
+      "AsnAnalysis": {
+        "type": "object",
+        "required": ["asn", "status", "category", "source", "sourceDate", "info", "timestamp"],
+        "properties": {
+          "asn": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967294
+          },
+          "status": {
+            "type": "string",
+            "enum": ["success", "no-result", "special-use"]
+          },
+          "category": {
+            "type": "string",
+            "enum": ["public", "private-use", "documentation"]
+          },
+          "source": {
+            "type": "string",
+            "const": "built-in-directory"
+          },
+          "sourceDate": {
+            "type": "null",
+            "description": "The source observation date is not supplied."
+          },
+          "info": {
+            "type": "object",
+            "required": ["asn", "name", "org_name", "description", "network_type"],
+            "properties": {
+              "asn": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              },
+              "org_name": {
+                "type": "string"
+              },
+              "country": {
+                "type": "string",
+                "description": "Registration country, not the location of every IP."
+              },
+              "description": {
+                "type": "string"
+              },
+              "network_type": {
+                "type": "string"
+              }
+            },
+            "description": "Only treat populated directory fields as facts when status is success. no-result and special-use may retain placeholder Unknown Organization text."
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Response generation time, not a live routing observation."
+          }
+        }
+      }
+    }
+  }
+}

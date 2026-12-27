@@ -6,7 +6,7 @@ import { ASN_SEEDS, COMPARISON_PAGES, FINGERPRINTING_TOPICS, SEO_IP_SEEDS } from
 export const dynamic = 'force-static';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = new Date();
+  const lastModified = '2026-12-27';
   const coreRoutes: MetadataRoute.Sitemap = [
     {
       url: SITE_URL,
@@ -28,7 +28,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: absoluteUrl('/leaks'),
-      lastModified,
       changeFrequency: 'weekly',
       priority: 0.6,
     },
@@ -49,7 +48,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const ipRoutes: MetadataRoute.Sitemap = SEO_IP_SEEDS.map(ip => ({
     url: absoluteUrl(`/ip/${ip}`),
-    lastModified,
     changeFrequency: 'weekly',
     priority: 0.75,
   }));
@@ -63,20 +61,19 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const topicRoutes: MetadataRoute.Sitemap = FINGERPRINTING_TOPICS.map(topic => ({
     url: absoluteUrl(`/fingerprinting/${topic.slug}`),
-    lastModified,
     changeFrequency: 'monthly',
     priority: 0.78,
   }));
 
   const comparisonRoutes: MetadataRoute.Sitemap = COMPARISON_PAGES.map(page => ({
     url: absoluteUrl(`/vs/${page.slug}`),
-    lastModified,
     changeFrequency: 'monthly',
     priority: 0.74,
   }));
 
   const taskRoutes: MetadataRoute.Sitemap = ['/ip', '/asn', '/compare', '/privacy'].map(path => ({
     url: absoluteUrl(path),
+    lastModified,
     changeFrequency: 'monthly',
   }));
   return [...taskRoutes, ...coreRoutes, ...guideRoutes, ...ipRoutes, ...asnRoutes, ...topicRoutes, ...comparisonRoutes];

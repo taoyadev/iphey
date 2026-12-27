@@ -10,7 +10,7 @@ const comparisons = {
     evidence:
       'The official index lists IP, JavaScript, WebRTC, Canvas, WebGL, font and TLS tools. Its WebRTC description explicitly discusses STUN-based observations.',
     steps:
-      'Open its WebRTC tool and record candidate types, addresses and test conditions. Run IPhey with active WebRTC enabled under the same conditions, then compare the observed evidence and limitations.',
+      'Open its WebRTC tool and record candidate types, addresses and test conditions. Run iphey with active WebRTC enabled under the same conditions, then compare the observed evidence and limitations.',
   },
   whoer: {
     name: 'Whoer',
@@ -19,7 +19,7 @@ const comparisons = {
     evidence:
       'The official homepage includes IP address details, a WebRTC section and links to a DNS leak test, speed test and Whois.',
     steps:
-      'Record the HTTP exit and named network fields before and after a VPN change. Repeat the same task in IPhey. Check source and time; do not compare differently defined scores as one scale.',
+      'Record the HTTP exit and named network fields before and after a VPN change. Repeat the same task in iphey. Check source and time; do not compare differently defined scores as one scale.',
   },
   'cover-your-tracks': {
     name: 'Cover Your Tracks',
@@ -28,7 +28,7 @@ const comparisons = {
     evidence:
       'The EFF homepage offers a browser tracking and fingerprinting test and links to its data-handling explanation. Its stated task is assessing protection from tracking and identifying browser characteristics.',
     steps:
-      'Read the EFF test scope and privacy information before running it. IPhey instead exposes selected observations and local before/after comparison; it has no calibrated population uniqueness estimate.',
+      'Read the EFF test scope and privacy information before running it. iphey instead exposes selected observations and local before/after comparison; it has no calibrated population uniqueness estimate.',
   },
 };
 export const dynamicParams = false;
@@ -39,7 +39,7 @@ type Props = { params: Promise<{ competitor: string }> };
 export async function generateMetadata({ params }: Props) {
   const { competitor } = await params;
   return buildPageMetadata({
-    title: `IPhey and ${competitor}: compare tasks`,
+    title: `iphey and ${competitor}: compare tasks`,
     description: 'A sourced task comparison with repeatable steps and explicit scope limits.',
     path: `/vs/${competitor}`,
   });
@@ -50,7 +50,7 @@ export default async function Page({ params }: Props) {
   if (!item) notFound();
   return (
     <PageLayout>
-      <h1 className="text-4xl font-semibold">IPhey and {item.name}</h1>
+      <h1 className="text-4xl font-semibold">iphey and {item.name}</h1>
       <p>Task: {item.task}</p>
       <section className="space-y-3">
         <h2 className="text-2xl font-semibold">What the official page describes</h2>
@@ -74,9 +74,9 @@ export default async function Page({ params }: Props) {
         </p>
       </section>
       <section className="space-y-3">
-        <h2 className="text-2xl font-semibold">IPhey’s current limits</h2>
+        <h2 className="text-2xl font-semibold">iphey’s current limits</h2>
         <p>
-          IPhey provides explicit observations, optional active WebRTC, IP/ASN queries and local comparison. DNS
+          iphey provides explicit observations, optional active WebRTC, IP/ASN queries and local comparison. DNS
           resolver challenges and independent IPv4/IPv6 path checks are not provided. No all-clear conclusion is made
           from missing data.
         </p>

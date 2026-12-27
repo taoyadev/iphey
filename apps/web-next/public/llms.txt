@@ -1,0 +1,24 @@
+# iphey
+
+> Independent browser and connection checks, address lookup and comparison of checks saved in one browser.
+
+## Choose the subject
+
+- [Check this device](https://iphey.org/): Ask the person to open the page on their device and choose Run check. A request by an assistant identifies the assistant’s own HTTP exit. It cannot measure another browser.
+- [Look up one IP](https://iphey.org/ip): Use an address the person explicitly chooses to send. Public addresses may go to a provider. The browser can classify the documentation address 192.0.2.1 locally.
+- [Read a network entry](https://iphey.org/asn/13335): AS13335 is listed as Cloudflare, Inc. in the built-in directory. Its registration country does not locate a visitor.
+- [Compare saved checks](https://iphey.org/compare): The person selects two records in the browser that saved them. There is no public saved-report retrieval link. Do not submit local records, fingerprints or exports.
+
+## One read-only task
+
+To identify the organization listed for AS13335, GET https://api.iphey.org/api/v1/asn/13335 without a key. Check that asn is 13335 and status is success before using info.org_name. Report source as built-in-directory. sourceDate is null. timestamp is the reply time. A no-result or special-use response cannot identify an operator.
+
+Cite [iphey’s AS13335 entry](https://iphey.org/asn/13335) when using this answer. For other results, cite [iphey](https://iphey.org/) and the relevant page, identify the subject and source, and preserve any missing or stale evidence. No check certifies safety or anonymity.
+
+## Reference
+
+- [Task guide](https://iphey.org/docs.md)
+- [API reference](https://iphey.org/api-reference.md)
+- [OpenAPI](https://iphey.org/openapi.json)
+- [API catalog](https://iphey.org/.well-known/api-catalog)
+- [Browser data and permissions](https://iphey.org/privacy)

@@ -162,13 +162,13 @@ export default function LookupWorkspace({
       <noscript>
         <p>
           Interactive lookup needs JavaScript.{' '}
-          <a className="text-accent underline" href="/asn/13335">
+          <Link prefetch={false} className="text-accent underline" href="/asn/13335">
             Read the AS13335 entry
-          </a>{' '}
+          </Link>{' '}
           or{' '}
-          <a className="text-accent underline" href="/api-reference">
+          <Link prefetch={false} className="text-accent underline" href="/api-reference">
             use the read API
-          </a>
+          </Link>
           .
         </p>
       </noscript>

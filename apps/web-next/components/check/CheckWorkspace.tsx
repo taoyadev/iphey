@@ -156,7 +156,7 @@ export default function CheckWorkspace({
             </p>
           </details>
           <noscript>
-            <p>Interactive checks need JavaScript. You can still read the <a className="text-accent underline" href="/docs">guide</a> or the <a className="text-accent underline" href="/asn/13335">AS13335 directory entry</a>.</p>
+            <p>Interactive checks need JavaScript. You can still read the <Link prefetch={false} className="text-accent underline" href="/docs">guide</Link> or the <Link prefetch={false} className="text-accent underline" href="/asn/13335">AS13335 directory entry</Link>.</p>
           </noscript>
           <div className="flex flex-wrap gap-3">
             <button

@@ -8,21 +8,19 @@ function observed(value: unknown, source = 'This browser'): Observation {
 }
 
 function pair(probe: string, first: Observation, second: Observation, previous = '2.1.1') {
-  const records = [first, second].map(
-    (item, index): ScanRecord => ({
-      schemaVersion: 2,
-      collectorVersion: index ? '2.1.1' : previous,
-      rulesVersion: 'observations-2',
-      scanId: 'test-' + index,
-      name: 'Check',
-      startedAt: index + 1,
-      completedAt: index + 2,
-      subject: 'current-environment',
-      scope: ['browser', probe],
-      fingerprint: { userAgent: 'Example browser' },
-      observations: { browser: observed({ screen: { width: 1024 } }), [probe]: item },
-    })
-  );
+  const records = [first, second].map<ScanRecord>((item, index) => ({
+    schemaVersion: 2,
+    collectorVersion: index ? '2.1.1' : previous,
+    rulesVersion: 'observations-2',
+    scanId: 'test-' + index,
+    name: 'Check',
+    startedAt: index + 1,
+    completedAt: index + 2,
+    subject: 'current-environment',
+    scope: ['browser', probe],
+    fingerprint: { userAgent: 'Example browser' },
+    observations: { browser: observed({ screen: { width: 1024 } }), [probe]: item },
+  }));
   const [before, after] = savedScansSchema.parse(JSON.parse(JSON.stringify(records)));
   return compareScans(before, after).filter(row => row.field === probe || row.field.startsWith(probe + '.'));
 }

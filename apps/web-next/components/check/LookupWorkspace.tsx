@@ -13,7 +13,7 @@ function NetworkEntry({ info }: { info: DirectoryEntry }) {
   return (
     <section className="space-y-3 rounded-2xl border border-white/10 bg-surface/60 p-5">
       <h2 className="text-2xl font-semibold text-white">
-        AS{info.asn} · {info.org_name}
+        {`AS${info.asn} · ${info.org_name}`}
       </h2>
       <p>{info.description}</p>
       <dl className="grid gap-4 text-sm sm:grid-cols-3">
@@ -162,10 +162,16 @@ export default function LookupWorkspace({
       <noscript>
         <p>
           Interactive lookup needs JavaScript.{' '}
-          <Link prefetch={false} className="text-accent underline" href="/asn/13335">
-            Read the AS13335 entry
-          </Link>{' '}
-          or{' '}
+          {directoryEntry ? (
+            <>For other networks, </>
+          ) : (
+            <>
+              <Link prefetch={false} className="text-accent underline" href="/asn/13335">
+                Read the AS13335 entry
+              </Link>{' '}
+              or{' '}
+            </>
+          )}
           <Link prefetch={false} className="text-accent underline" href="/api-reference">
             use the read API
           </Link>

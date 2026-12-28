@@ -20,7 +20,8 @@ The repository no longer has a production Node/Express runtime. Production is `W
 Use this when moving the project off the temporary `pages.dev` / `workers.dev` endpoints.
 
 1. In Cloudflare Pages for project `iphey`, add the custom domain `iphey.org`.
-2. Also add `www.iphey.org` and configure it to 301 redirect to the apex `iphey.org`.
+2. `www.iphey.org` needs only a proxied DNS record. The Worker route `www.iphey.org/*` in `wrangler.toml` answers with a
+   301 redirect to the same path on `iphey.org`.
 3. In Cloudflare Workers for `iphey-api`, add the custom domain `api.iphey.org` or an equivalent route for `api.iphey.org/*`.
 4. Update GitHub Actions secret `NEXT_PUBLIC_API_URL` to `https://api.iphey.org`.
 5. Redeploy both Worker and Pages, then verify the production URLs below.

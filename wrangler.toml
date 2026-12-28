@@ -7,7 +7,9 @@ compatibility_flags = ["nodejs_compat"]
 routes = [
   { pattern = "api.iphey.org", custom_domain = true },
   # The homepage asks for the visitor's IP on its own host, which reuses the open connection. Runs ahead of Pages.
-  { pattern = "iphey.org/api/v2/connection", zone_name = "iphey.org" }
+  { pattern = "iphey.org/api/v2/connection", zone_name = "iphey.org" },
+  # Redirected to iphey.org by the Worker.
+  { pattern = "www.iphey.org/*", zone_name = "iphey.org" }
 ]
 
 # KV namespace for caching

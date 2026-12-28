@@ -120,6 +120,13 @@ function requestCoordinate(value: unknown, limit: number): number | undefined {
  */
 export function createWorkerApp() {
   const app = new Hono<{ Bindings: Env; Variables: { requestId: string } }>();
+  // www has no site of its own. The route in wrangler.toml sends it here and visitors go to the same page on the apex.
+  app.use('*', async (c, next) => {
+    const { hostname, pathname, search } = new URL(c.req.url);
+    if (hostname !== 'www.iphey.org') return next();
+    c.header('Cache-Control', 'public, max-age=3600');
+    return c.redirect(`https://iphey.org${pathname}${search}`, 301);
+  });
   app.use(
     '*',
     cors({

@@ -11,22 +11,21 @@ export default function PrivacyPage() {
     <PageLayout>
       <h1 className="text-4xl font-semibold">How this version handles data</h1>
       <p>
-        Updated December 28, 2026. These statements describe the application flow, not a promise that every
-        infrastructure provider keeps no logs.
+        Updated December 28, 2026. These statements describe the application flow.
       </p>
       <div className="space-y-6">
         {[
           [
-            'Show my IP and Refresh',
-            'Opening the homepage starts no API request or browser test. Like other web hosts, Cloudflare receives your address when serving the page. Show my IP and Refresh make a separate request to iphey to display its HTTP exit and available Cloudflare network information. Neither action queries an external IP database. The response is marked no-store. The panel keeps the last two successful observations in page memory only. Hide conceals this panel without clearing your clipboard or other results.',
+            'Your IP address and Refresh',
+            'When you open the homepage with JavaScript enabled, iphey makes one POST to /api/v2/connection with no request body. Cloudflare sees your public IP and supplies available approximate location, network, HTTP protocol and TLS details for that same request. No external IP provider or result cache is used, and nothing is saved by the application on arrival. The response is marked no-store. Refresh repeats the request and keeps the previous and current observations in page memory only. Hide conceals the address and network values without clearing your clipboard or other results.',
           ],
           [
             'Browser checks',
-            'After Run check, iphey reads basic browser properties such as language, timezone and screen dimensions. Canvas, WebGL, silent Audio and bounded font measurements require the selected probe scope. The current workspace keeps these measurements in this tab; it does not send the fingerprint to the Worker. No precise geolocation is requested.',
+            'On arrival, iphey reads the user agent, browser and OS names and versions, device type, languages, time zone, UTC offset and clock, screen and window dimensions, pixel ratio, colour depth, CPU threads, device memory, touch points, whether cookies are enabled, Do Not Track and Global Privacy Control. These passive reads stay in the page and are not sent to the Worker. Canvas, WebGL, audio and font measurements require a selected browser check and Run check. No precise geolocation is requested.',
           ],
           [
             'Connection and IP providers',
-            'Get provider details, Use my IP in IP lookup and connection checks started with Run check can send the IP of that request to IPbot, IPinfo or Cloudflare Radar, depending on deployment configuration. Specified public IP queries send the queried address. Special-use IPs are classified locally in the lookup tool.',
+            'Check proxy, VPN and risk, Use my IP in IP lookup and connection checks started with Run check can send the IP of that request to IPbot, IPinfo or Cloudflare Radar, depending on deployment configuration. Specified public IP queries send the queried address. Special-use IPs are classified locally in the lookup tool.',
           ],
           [
             'Active WebRTC',
@@ -38,7 +37,7 @@ export default function PrivacyPage() {
           ],
           [
             'Cache and logs',
-            'The Worker may cache IP metadata in memory or KV. Defaults are five minutes fresh and thirty minutes maximum age; IPbot defaults are up to 24 hours, with shorter high-risk cache periods. Deployment configuration may differ. HTTP access paths and operational errors can appear in platform logs. This repository does not establish the deployed log-retention settings, so no zero-retention claim is made.',
+            'The Worker may cache IP metadata from requested provider lookups in memory or KV, not from the homepage arrival request. Defaults are five minutes fresh and thirty minutes maximum age; IPbot defaults are up to 24 hours, with shorter high-risk cache periods. Deployment configuration may differ. HTTP access paths and operational errors can appear in platform logs. The deployed log-retention settings are not specified here.',
           ],
           [
             'Legacy report and optional AI interfaces',

@@ -2,9 +2,9 @@
 
 [Open iphey](https://iphey.org/) · Guide updated December 28, 2026
 
-Choose **Show my IP** to see the public IPv4 or IPv6 address of this request. Opening the page starts no lookup or browser test. Cloudflare can also supply an approximate location, time zone, organization and ASN. **Copy IP** copies only the address. **Hide** conceals this panel while sharing your screen.
+Open the homepage with JavaScript enabled to see **Your IP address** (IPv4 or IPv6). One bodyless POST to `/api/v2/connection` reads the address and available approximate location, network, HTTP protocol and TLS details from Cloudflare for that request. Basic browser properties are read locally and stay in the page. No provider lookup, active browser probe or application storage write runs on arrival. **Copy IP** copies only the address. **Hide** conceals address and network values.
 
-Switch networks or VPNs, then choose **Refresh**. The previous successful observation and its time stay in this tab for comparison. A different address does not prove anonymity. **Get provider details** makes a separate request that may send its IP to a provider.
+Switch networks or VPNs, then choose **Refresh**. The previous successful observation and its time stay in this tab for comparison. **Check proxy, VPN and risk** makes a separate GET request that may send its IP to a provider.
 
 | Question                                 | Where to start                                                                                          |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |

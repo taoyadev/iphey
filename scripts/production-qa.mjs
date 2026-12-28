@@ -55,6 +55,18 @@ try {
     [{ width: 390, height: 844 }, true, 'mobile'],
   ]) {
     const context = await browser.newContext({ viewport, javaScriptEnabled, reducedMotion: 'reduce' });
+    const arrivalLog = [];
+    context.on('request', request => arrivalLog.push(request));
+    await context.addInitScript(() => {
+      window.__qaPeerConnections = 0;
+      if (window.RTCPeerConnection)
+        window.RTCPeerConnection = new Proxy(window.RTCPeerConnection, {
+          construct(target, args, newTarget) {
+            window.__qaPeerConnections++;
+            return Reflect.construct(target, args, newTarget);
+          },
+        });
+    });
     const page = await context.newPage();
     activePage = page;
     page.on('requestfailed', request =>
@@ -65,12 +77,45 @@ try {
     const response = await page.goto(target, { waitUntil: 'domcontentloaded' });
     assert.equal(response.status(), 200);
     assert.equal(await page.locator('meta[name="iphey-release"]').getAttribute('content'), expected);
-    await page.getByRole('button', { name: 'Run check', exact: true }).waitFor();
-    assert.ok((await page.locator('body').innerText()).includes('No check has run yet.'));
+    assert.ok((await page.locator('h1').textContent()).includes('Your IP address'));
+    assert.ok((await page.locator('#interactive-analysis').textContent()).includes('No check has run yet.'));
+    if (javaScriptEnabled)
+      await page.getByRole('button', { name: 'Copy IP', exact: true }).waitFor({ timeout: 15000 });
+    await page.waitForLoadState('networkidle');
+    const automatic = arrivalLog.filter(request => new URL(request.url()).pathname.startsWith('/api/'));
+    assert.equal(automatic.length, javaScriptEnabled ? 1 : 0, label + ': automatic API request count');
+    if (javaScriptEnabled) {
+      assert.equal(automatic[0].url(), api + '/api/v2/connection');
+      assert.equal(automatic[0].method(), 'POST');
+      assert.ok(!automatic[0].postDataBuffer()?.length, 'Arrival POST must have no request body');
+      const arrival = await automatic[0].response();
+      assert.equal(arrival?.status(), 200);
+      assert.equal((await arrival.json()).enrichment?.status, 'not-run');
+      assert.equal(await page.evaluate(() => window.__qaPeerConnections), 0, 'No active WebRTC on arrival');
+    }
+    assert.ok(
+      arrivalLog.every(request => !/^https?:/.test(request.url()) || [target, api].includes(new URL(request.url()).origin)),
+      label + ': no third-party HTTP request'
+    );
+    assert.equal((await context.cookies()).length, 0, label + ': no new cookies');
+    assert.ok(
+      await page.evaluate(async () =>
+        localStorage.length === 0 &&
+        sessionStorage.length === 0 &&
+        (await indexedDB.databases()).length === 0 &&
+        (await caches.keys()).length === 0 &&
+        (await navigator.serviceWorker.getRegistrations()).length === 0
+      ),
+      label + ': no new browser storage'
+    );
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.screenshot({ path: `${out}/${label}.png`, fullPage: false });
-    checks.push(label + ' canonical release and idle state');
+    checks.push(label + ' canonical release; expected arrival requests and no new storage');
     if (javaScriptEnabled && label === 'desktop') {
+      const details = page.locator('details#interactive-analysis');
+      if ((await details.count()) && !(await details.evaluate(element => element.open)))
+        await details.locator('summary').first().click();
+      await page.getByRole('button', { name: 'Run check', exact: true }).waitFor();
       const observedResponse = page.waitForResponse(
         response => response.url() === api + '/api/v2/connection' && response.request().method() === 'GET'
       );
@@ -116,7 +161,7 @@ try {
         checks,
         target,
         api,
-        scope: 'Canonical public URLs; real browser; one bounded live connection check; no request mocks',
+        scope: 'Canonical public URLs; real browser; one observation POST per JavaScript homepage arrival and one explicit live connection GET; no request mocks',
       },
       null,
       2

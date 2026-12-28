@@ -392,11 +392,11 @@ export default function LiveDashboard() {
             {current ? (
               <p
                 className={cn(
-                  'max-w-full select-all font-semibold leading-tight text-white [overflow-wrap:anywhere]',
+                  'max-w-full select-all font-semibold text-white [overflow-wrap:anywhere]',
                   busy === 'ip' && 'opacity-60',
                   current.family === 4 || hidden
-                    ? 'text-[clamp(2.1rem,11vw,4.25rem)] tabular-nums tracking-[-0.03em]'
-                    : 'font-mono max-w-[23ch] text-[clamp(1.15rem,5.9vw,2.2rem)] tracking-tight'
+                    ? 'text-[clamp(2.1rem,11vw,4.25rem)] leading-tight tabular-nums tracking-[-0.03em]'
+                    : 'font-mono max-w-[23ch] text-[clamp(1.15rem,5.9vw,2.2rem)] leading-[1.2] tracking-tight'
                 )}
               >
                 {hidden ? 'IP hidden' : <Address value={current.ip} />}
@@ -407,7 +407,7 @@ export default function LiveDashboard() {
               <p className="text-2xl font-semibold text-white">IP not available</p>
             )}
           </div>
-          <div className="mt-1 min-h-[56px]">
+          <div className="mt-1 min-h-[76px] sm:min-h-[56px]">
             {waiting ? (
               <>
                 <Skeleton className="!block h-6 w-64" />
@@ -418,16 +418,16 @@ export default function LiveDashboard() {
             ) : (
               current && (
                 <>
-                  <p className="flex items-center gap-3 text-lg font-medium text-white sm:text-xl">
+                  <p className="flex items-center gap-3 text-base font-medium leading-6 text-white sm:text-xl">
                     {flag}
                     <span className="min-w-0">{place || 'Location not provided'}</span>
                   </p>
-                  {network?.org && <p className="mt-1 text-slate-300">{network.org}</p>}
+                  {network?.org && <p className="mt-1 truncate text-slate-300">{network.org}</p>}
                 </>
               )
             )}
           </div>
-          <div className="mt-4 flex flex-wrap items-center gap-2">
+          <div className="mt-4 flex flex-wrap items-center gap-2 max-[359px]:gap-1.5">
             {current || waiting ? (
               <>
                 <button

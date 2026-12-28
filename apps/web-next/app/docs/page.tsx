@@ -15,9 +15,9 @@ export default function DocsPage() {
         <ul className="space-y-3 text-slate-300">
           <li>
             <Link className="text-accent underline" href="/">
-              Show my IP
+              Your IP address
             </Link>{' '}
-            shows the address seen for one request, plus available Cloudflare location and network details. It runs no browser probes.
+            shows your public IP on arrival, plus available approximate location, network, HTTP protocol and TLS details from Cloudflare. Basic browser properties are read locally. No provider lookup or active browser probe runs on arrival.
           </li>
           <li>
             <Link className="text-accent underline" href="/ip">
@@ -68,8 +68,7 @@ export default function DocsPage() {
       <section id="start" className="space-y-3">
         <h2 className="text-2xl font-semibold">Start and repeat</h2>
         <p>
-          Choose Show my IP, switch networks and select Refresh to compare the last two observations in this tab. Get provider details can send the IP of a new request to an IP data provider. For a full check, open Browser checks, review its scope and choose Run check. Optional active probes run only when
-          selected. Save a baseline, change one setting or network, repeat the same scope and open Compare.
+          Open the homepage to see your IP address. Switch networks and select Refresh to compare the last two observations in this tab. Check proxy, VPN and risk can send the IP of a new request to an IP data provider. For a full check, open Browser checks, review its scope and choose Run check. Optional active probes run only when selected. Save a baseline, change one setting or network, repeat the same scope and open Compare.
         </p>
         <Link className="inline-block min-h-11 py-3 text-accent underline" href="/">
           Open My IP

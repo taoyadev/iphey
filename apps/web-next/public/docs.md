@@ -4,7 +4,7 @@
 
 ## See your public IP
 
-Choose **Show my IP** on [My IP](https://iphey.org/). This uses the HTTP request to iphey and available Cloudflare network details. It starts no provider lookup or browser scan. **Hide** conceals that panel. Change networks and choose **Refresh** to compare two observations in memory. A failed refresh leaves a dated result. **Get provider details** may send the exit of a new request to an IP data provider.
+Open [My IP](https://iphey.org/) with JavaScript enabled to see your public IP. One bodyless POST to `/api/v2/connection` returns the address and available approximate location, network, HTTP protocol and TLS details from the same Cloudflare request. Basic browser properties are read locally. No provider lookup, active browser probe or application storage write runs on arrival. **Hide** conceals the address and network values. Change networks and choose **Refresh** to compare two observations in page memory. A failed refresh leaves a dated result. **Check proxy, VPN and risk** may send the IP of a new GET request to an IP data provider.
 
 ## Check the browser in front of you
 

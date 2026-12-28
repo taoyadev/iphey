@@ -81,13 +81,15 @@ Unrelated account resources and new paid infrastructure remain out of scope.
 
 ## Homepage observation (28 December 2026)
 
-Page load performs no API call or browser measurement. Show my IP and Refresh each allow one
-bodyless POST on the existing connection path, with an eight-second deadline, no redirects
-and no fallback. Earlier Workers reject the method, so a mixed release cannot trigger GET
+Homepage arrival with JavaScript enabled performs exactly one bodyless POST to
+`/api/v2/connection`. Refresh repeats it. Each request has an eight-second deadline, no redirects
+and no fallback. Passive browser and device properties are read locally and stay in the page;
+active Canvas, WebGL, audio, font and WebRTC probes still require user action. Earlier Workers reject the method, so a mixed release cannot trigger GET
 enrichment. The observation is per caller, cannot be precomputed, and costs one Worker
 invocation with the existing instance rate limit. No provider, KV, shared result cache,
 history write or background job is allowed on this path. The client retains two observations
-in memory. Approximate network fields come only from the same Cloudflare request.
-Get provider details explicitly requests the existing enriched GET for the new HTTP exit.
+in page memory. No persistent storage is written on arrival. Approximate location, network,
+HTTP protocol and TLS fields come only from the same Cloudflare request. Hide conceals the address
+and network values. Check proxy, VPN and risk explicitly requests the existing enriched GET for the new HTTP exit.
 Discard metadata if the address or provenance fails verification. Keep the three GET
 operations in the machine-readable read catalog and preserve all existing URLs.

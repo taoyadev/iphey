@@ -25,18 +25,69 @@ let exitIP = '1.1.1.1',
   delay = 0,
   requests = 0;
 let delayedReply = Promise.resolve();
+const allowedOrigins = new Set([new URL(base).origin, 'https://api.iphey.org']);
+const isApi = request => new URL(request.url()).pathname.startsWith('/api/');
+const isArrivalPost = request =>
+  allowedOrigins.has(new URL(request.url()).origin) &&
+  new URL(request.url()).pathname === '/api/v2/connection' &&
+  new URL(request.url()).search === '' &&
+  request.method() === 'POST' &&
+  !request.postDataBuffer()?.length;
+async function watchArrival(context) {
+  const log = [];
+  context.on('request', request => log.push(request));
+  await context.addInitScript(() => {
+    window.__qaPeerConnections = 0;
+    if (window.RTCPeerConnection)
+      window.RTCPeerConnection = new Proxy(window.RTCPeerConnection, {
+        construct(target, args, newTarget) {
+          window.__qaPeerConnections++;
+          return Reflect.construct(target, args, newTarget);
+        },
+      });
+  });
+  return log;
+}
+async function verifyArrival(context, page, log, count, label) {
+  const apiRequests = log.filter(isApi);
+  verify(label + ': only the expected bodyless connection POST', apiRequests.length === count && apiRequests.every(isArrivalPost));
+  verify(
+    label + ': no third-party HTTP request or active WebRTC',
+    log.every(request => !/^https?:/.test(request.url()) || allowedOrigins.has(new URL(request.url()).origin)) &&
+      (count === 0 || (await page.evaluate(() => window.__qaPeerConnections)) === 0)
+  );
+  verify(
+    label + ': no new browser storage',
+    (await context.cookies()).length === 0 &&
+      (await page.evaluate(async () =>
+        localStorage.length === 0 &&
+        sessionStorage.length === 0 &&
+        (await indexedDB.databases()).length === 0 &&
+        (await caches.keys()).length === 0 &&
+        (await navigator.serviceWorker.getRegistrations()).length === 0
+      ))
+  );
+}
+async function openBrowserChecks(page) {
+  const details = page.locator('details#interactive-analysis');
+  if ((await details.count()) && !(await details.evaluate(element => element.open)))
+    await details.locator('summary').first().click();
+}
 try {
   const nojs = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  const nojsLog = await watchArrival(nojs);
   const first = await nojs.newPage();
-  await first.goto(base, { waitUntil: 'domcontentloaded' });
+  await first.goto(base, { waitUntil: 'networkidle' });
+  await verifyArrival(nojs, first, nojsLog, 0, 'no JavaScript');
   verify(
     'first render contains task and truthful idle state',
-    (await first.locator('body').innerText()).includes('No check has run yet.')
+    (await first.locator('h1').textContent()).includes('Your IP address') &&
+      (await first.locator('#interactive-analysis').textContent()).includes('No check has run yet.')
   );
   await first.screenshot({ path: `${out}/mobile-first-render.png`, fullPage: false });
   verify(
     'initial action stays disabled until client controls are bound',
-    await first.getByRole('button', { name: 'Run check', exact: true }).isDisabled()
+    await first.locator('#interactive-analysis button').first().isDisabled()
   );
   await nojs.close();
   const bootstrap = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -44,30 +95,34 @@ try {
   const scriptGate = new Promise(resolve => {
     releaseScripts = resolve;
   });
-  let earlyApiRequests = 0;
+  const bootstrapLog = await watchArrival(bootstrap);
   await bootstrap.route('**/_next/static/**/*.js', async route => {
     await scriptGate;
     await route.continue();
   });
   await bootstrap.route('**/api/**', async route => {
-    earlyApiRequests++;
     await route.abort();
   });
   try {
     const bootPage = await bootstrap.newPage();
     await bootPage.goto(base, { waitUntil: 'commit' });
-    const action = bootPage.getByRole('button', { name: 'Run check', exact: true });
-    await action.waitFor();
+    const action = bootPage.locator('#interactive-analysis button').first();
+    await action.waitFor({ state: 'attached' });
     verify('slow JavaScript cannot expose an unbound active action', await action.isDisabled());
+    verify('no API requests before client scripts load', bootstrapLog.filter(isApi).length === 0);
+    const arrivalRequest = bootPage.waitForRequest(isArrivalPost);
     releaseScripts();
+    await arrivalRequest;
     await bootPage.waitForFunction(() => !document.querySelector('#interactive-analysis button')?.disabled);
     verify('action becomes usable after client initialization', await action.isEnabled());
-    verify('bootstrap itself does not start measurement requests', earlyApiRequests === 0);
+    await bootPage.waitForLoadState('networkidle');
+    await verifyArrival(bootstrap, bootPage, bootstrapLog, 1, 'hydrated bootstrap');
   } finally {
     releaseScripts();
     await bootstrap.close();
   }
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
+  const arrivalLog = await watchArrival(context);
   const page = await context.newPage();
   activePage = page;
   const errors = [];
@@ -83,6 +138,11 @@ try {
     const pathname = new URL(route.request().url()).pathname;
     if (apiFixture) {
       apiFixture.configure({ ip: requestedIP, unavailable: failure });
+      // The arrival POST rejects redirects. Forward it to the loopback Worker without a browser redirect.
+      if (pathname === '/api/v2/connection' && route.request().method() === 'POST') {
+        const response = await route.fetch({ url: apiFixture.url + pathname, maxRedirects: 0 });
+        return route.fulfill({ response });
+      }
       return route.fulfill({
         status: 307,
         headers: {
@@ -98,6 +158,30 @@ try {
         body: JSON.stringify({ error: 'QA_UNAVAILABLE' }),
       });
     const observedAt = Date.now();
+    if (pathname === '/api/v2/connection' && route.request().method() === 'POST')
+      return route.fulfill({
+        contentType: 'application/json',
+        headers: { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' },
+        body: JSON.stringify({
+          schemaVersion: 2,
+          requestId: 'qa-request',
+          ip: {
+            status: 'observed',
+            value: requestedIP,
+            source: 'HTTP request at Cloudflare',
+            observedAt,
+            limitation: 'Mocked HTTP observation for browser regression only',
+          },
+          network: { ip: requestedIP, source: 'Cloudflare request' },
+          enrichment: {
+            status: 'not-run',
+            value: null,
+            source: 'IP providers',
+            observedAt,
+            limitation: 'This observation uses only the incoming request.',
+          },
+        }),
+      });
     if (pathname === '/api/v2/connection')
       return route.fulfill({
         contentType: 'application/json',
@@ -154,6 +238,15 @@ try {
   });
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   await writeFile(`${out}/initial-dom.txt`, await page.locator('body').innerText());
+  await page.getByRole('button', { name: 'Copy IP', exact: true }).waitFor({ timeout: 15000 });
+  await page.waitForLoadState('networkidle');
+  await verifyArrival(context, page, arrivalLog, 1, 'homepage arrival');
+  verify('one automatic request reaches the fixture', requests === 1);
+  if (apiFixture) {
+    verify('arrival reaches the Worker once without provider access',
+      apiFixture.counters.httpRequests === 1 && apiFixture.counters.providerRequests === 0);
+  }
+  await openBrowserChecks(page);
   await page.getByRole('button', { name: 'Run check', exact: true }).waitFor();
   await page.addScriptTag({ path: '/Users/openclaw/node_modules/axe-core/axe.min.js' });
   const accessibility = await page.evaluate(async () =>
@@ -161,11 +254,20 @@ try {
   );
   await writeFile(`${out}/accessibility.json`, JSON.stringify(accessibility.violations, null, 2));
   verify('core workspace passes automated WCAG checks', accessibility.violations.length === 0);
-  verify('no automatic probes or API calls before action', requests === 0);
+  verify('opening browser checks starts no additional API request', requests === 1);
+  const beforeRun = arrivalLog.length;
   await page.getByRole('checkbox', { name: 'Include Canvas' }).check();
   await page.getByRole('button', { name: 'Run check', exact: true }).click();
   await page.getByRole('button', { name: 'Save on this device', exact: true }).waitFor({ timeout: 15000 });
-  verify('one click starts exactly one connection request', requests === 1);
+  verify(
+    'one Run check starts exactly one additional connection GET',
+    requests === 2 &&
+      arrivalLog.slice(beforeRun).filter(request =>
+        allowedOrigins.has(new URL(request.url()).origin) &&
+        new URL(request.url()).pathname === '/api/v2/connection' &&
+        request.method() === 'GET'
+      ).length === 1
+  );
   await page.getByLabel('Record name', { exact: true }).fill('VPN off');
   await page.getByRole('button', { name: 'Save on this device', exact: true }).click();
   await page.getByText('Saved on this device. Open Compare to select the baseline.').waitFor();
@@ -262,6 +364,8 @@ try {
   delay = 0;
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(base);
+  await page.getByRole('button', { name: 'Copy IP', exact: true }).waitFor();
+  await openBrowserChecks(page);
   await page.getByRole('button', { name: 'Run check', exact: true }).focus();
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Save on this device', exact: true }).waitFor();
@@ -307,6 +411,8 @@ try {
     !(await page.locator('body').innerText()).includes('trustworthy')
   );
   await page.goto(base);
+  await page.getByRole('button', { name: 'Copy IP', exact: true }).waitFor();
+  await openBrowserChecks(page);
   await page.getByText('Advanced: repeat basic checks', { exact: true }).click();
   await page.getByRole('button', { name: 'Start sampling', exact: true }).click();
   await page.getByText('Sample completed.', { exact: false }).waitFor();
@@ -321,8 +427,8 @@ try {
   const sitemapResponse = await context.request.get(`${base}/sitemap.xml`);
   const sitemap = await sitemapResponse.text();
   const paths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => new URL(match[1]).pathname);
-  const requestsBeforePages = requests;
   for (const path of paths) {
+    const beforePage = arrivalLog.length;
     const response = await page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded' });
     verify(
       `static route ${path} responds and has one task heading`,
@@ -332,8 +438,14 @@ try {
       `mobile route ${path} stays within viewport`,
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
     );
+    if (path === '/') await page.getByRole('button', { name: 'Copy IP', exact: true }).waitFor();
+    await page.waitForLoadState('networkidle');
+    const automatic = arrivalLog.slice(beforePage).filter(isApi);
+    verify(
+      `static route ${path} has only its expected automatic API requests`,
+      automatic.length === (path === '/' ? 1 : 0) && automatic.every(isArrivalPost)
+    );
   }
-  verify('visiting every published route does not automatically query APIs', requests === requestsBeforePages);
   if (apiFixture) {
     const waitFor = async promise => {
       let timer;

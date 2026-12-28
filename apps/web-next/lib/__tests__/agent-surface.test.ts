@@ -29,6 +29,25 @@ it('advertises the same identity, API origin and three read operations everywher
   ]);
 });
 
+it('documents the automatic homepage observation separately from opt-in provider and browser checks', () => {
+  for (const path of ['index.md', 'docs.md', 'llms.txt']) {
+    const guide = read(path);
+    expect(guide).toMatch(/one bodyless POST/i);
+    expect(guide).toContain('`/api/v2/connection`');
+    expect(guide).toContain('Check proxy, VPN and risk');
+    expect(guide).toContain('read locally');
+    expect(guide).not.toMatch(/Show my IP|Get provider details|no API request on arrival/i);
+  }
+  expect(read('ip.md')).toContain('requests your IP automatically');
+  const privacy = readFileSync(new URL('../../app/privacy/page.tsx', import.meta.url), 'utf8');
+  expect(privacy).toContain('one POST to /api/v2/connection with no request body');
+  expect(privacy).toContain('HTTP protocol and TLS details for that same request');
+  expect(privacy).toContain('nothing is saved by the application on arrival');
+  expect(privacy).toContain('These passive reads stay in the page and are not sent to the Worker');
+  expect(privacy).toContain('Check proxy, VPN and risk');
+  expect(privacy).not.toMatch(/Show my IP|Get provider details|starts no API request/i);
+});
+
 it('keeps no-script network entries and the Markdown answer aligned with the Worker directory', () => {
   for (const number of ASN_SEEDS) expect(buildAsnAnalysis(number).status).toBe('success');
   const entry = buildAsnAnalysis(13335);

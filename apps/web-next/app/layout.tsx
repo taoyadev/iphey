@@ -4,7 +4,7 @@ import { SITE_NAME, SITE_URL } from '@/lib/site';
 
 const title = `${SITE_NAME} – What is my IP? IP lookup and network checks`;
 const description =
-  'See your public IP, approximate location, organization and ASN on request. Look up IPv4 and IPv6 addresses or compare connections after switching VPNs.';
+  'See your public IP, approximate location, network and available connection details on arrival. Look up IPv4 and IPv6 addresses or compare connections after switching VPNs.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, Copy, Eye, EyeOff, LoaderCircle, LockKeyhole, RefreshCw } from 'lucide-react';
 import { buildApiUrl } from '@/lib/api';
@@ -31,7 +32,6 @@ export default function PublicIP() {
     setReady(true);
     return () => {
       request.current?.abort();
-      copyVersion.current++;
     };
   }, []);
 
@@ -135,7 +135,7 @@ export default function PublicIP() {
           {!current ? (
             <>
               <p className="mt-3 max-w-md text-balance text-[15px] leading-6 text-slate-200 sm:max-w-[54%] sm:text-lg sm:leading-7 lg:max-w-md">
-                See the address websites see, your approximate location and who runs your network.
+                Check the address visible to websites, your approximate location and your network operator.
               </p>
               <div className="mt-6 flex flex-wrap gap-2">
                 <button
@@ -162,13 +162,13 @@ export default function PublicIP() {
               <noscript>
                 <p className="mt-3">
                   Show my IP needs JavaScript. Read the{' '}
-                  <a className="text-accent underline" href="/docs">
+                  <Link prefetch={false} className="text-accent underline" href="/docs">
                     guide
-                  </a>{' '}
+                  </Link>{' '}
                   or{' '}
-                  <a href="/asn/13335" className="text-accent underline">
+                  <Link prefetch={false} href="/asn/13335" className="text-accent underline">
                     AS13335 entry
-                  </a>
+                  </Link>
                   .
                 </p>
               </noscript>

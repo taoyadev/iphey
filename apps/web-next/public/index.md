@@ -1,8 +1,8 @@
 # iphey – Browser and connection checks
 
-[Open iphey](https://iphey.org/) · Guide updated December 27, 2026
+[Open iphey](https://iphey.org/) · Guide updated December 28, 2026
 
-Choose **Run check** on the device you want to inspect. A connection check observes the exit of its own HTTP request and can use IP data providers. Browser measurements stay in that tab unless you save or export them. A remote assistant cannot inspect another browser by fetching this page.
+Choose **Browser & IP**, **VPN / proxy** or **Compatibility** on the device you want to inspect. Review what the selected check covers, then choose **Run check**. A connection check observes the exit of its own HTTP request and can use IP data providers. Browser measurements stay in that tab unless you save or export them. A remote assistant cannot inspect another browser by fetching this page.
 
 | Question                                 | Where to start                                             |
 | ---------------------------------------- | ---------------------------------------------------------- |

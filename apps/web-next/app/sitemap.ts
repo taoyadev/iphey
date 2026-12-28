@@ -10,7 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const coreRoutes: MetadataRoute.Sitemap = [
     {
       url: SITE_URL,
-      lastModified,
+      lastModified: '2026-12-28',
       changeFrequency: 'weekly',
       priority: 1,
     },

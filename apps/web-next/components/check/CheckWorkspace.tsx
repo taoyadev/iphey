@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { ScanLine } from 'lucide-react';
+import { CheckPlan } from '@/components/home/CheckPlan';
 import { SITE_NAME } from '@/lib/site';
 import { cn } from '@/lib/utils';
 import dynamic from 'next/dynamic';
@@ -103,29 +105,57 @@ export default function CheckWorkspace({
   );
   const observed = record ? observedCount(record) : 0;
   const all = record?.scope.length ?? 0;
+  const planning = isHome && !record && !running;
+  const selectPreset = (value: ScanPreset) => {
+    setPreset(value);
+    setActiveProbes(false);
+  };
   return (
     <section id="interactive-analysis" className="space-y-6 scroll-mt-28">
-      <div className="grid gap-6 lg:grid-cols-[1.1fr,1fr]">
-        <div className="space-y-5">
-          <p className="text-sm font-medium text-accent">{SITE_NAME} · Browser and network tools</p>
-          <Heading className="text-3xl font-semibold tracking-tight text-white md:text-5xl">
+      <div className={cn('grid gap-6 lg:grid-cols-[1.1fr,1fr]', isHome && 'items-start lg:gap-12 xl:gap-16')}>
+        <div className={isHome ? 'min-w-0 space-y-4' : 'space-y-5'}>
+          {!isHome && <p className="text-sm font-medium text-accent">{SITE_NAME} · Browser and network tools</p>}
+          <Heading className={cn('text-3xl font-semibold tracking-tight text-white md:text-5xl', isHome && 'text-balance leading-tight md:text-[2.625rem] md:leading-[1.12]')}>
             {titles[initialPreset] ?? 'Check your browser and connection'}
           </Heading>
-          <p className="text-slate-300">
-            Choose Run check to see what this browser reports. Connection checks contact our server and may use IP data providers.
-            Browser measurements stay in this tab unless you save or export them.
+          <p className="max-w-xl leading-6 text-slate-300">
+            {isHome ? 'Browser details stay in this tab. Our server sees your public IP and may use a provider to look up network details.' :
+              'Choose Run check to see what this browser reports. Connection checks contact our server and may use IP data providers. Browser measurements stay in this tab unless you save or export them.'}
           </p>
-          {!fixed && (
+          {isHome && (
+            <fieldset className="min-w-0 pt-1" disabled={!ready || running}>
+              <legend className="mb-1 text-sm font-medium text-slate-200">Check type</legend>
+              <div className="grid grid-cols-3 gap-1 rounded-xl border border-white/15 bg-surface p-1">
+                {([
+                  ['environment', 'Browser & IP'],
+                  ['vpn', 'VPN / proxy'],
+                  ['compatibility', 'Compatibility'],
+                ] as const).map(([value, label]) => (
+                  <label key={value} className="flex min-w-0">
+                    <input
+                      className="peer sr-only"
+                      type="radio"
+                      name="check-type"
+                      value={value}
+                      checked={preset === value}
+                      onChange={() => selectPreset(value)}
+                    />
+                    <span className="flex min-h-11 w-full cursor-pointer items-center justify-center rounded-lg px-1 text-center text-xs font-medium text-slate-300 hover:text-white peer-checked:bg-accent/10 peer-checked:text-accent peer-checked:ring-1 peer-checked:ring-inset peer-checked:ring-accent/50 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-accent peer-disabled:cursor-default sm:text-sm">
+                      {label}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+          {!fixed && !isHome && (
             <label className="block space-y-2">
               <span>What would you like to check?</span>
               <select
                 className={`${controlClass} block w-full`}
                 value={preset}
                 disabled={!ready || running}
-                onChange={e => {
-                  setPreset(e.target.value as ScanPreset);
-                  setActiveProbes(false);
-                }}
+                onChange={e => selectPreset(e.target.value as ScanPreset)}
               >
                 <option value="environment">Current environment</option>
                 <option value="vpn">VPN / proxy changes</option>
@@ -134,8 +164,9 @@ export default function CheckWorkspace({
             </label>
           )}
           {(preset === 'environment' || preset === 'vpn') && (
-            <label className="flex min-h-11 items-center gap-3 text-sm">
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
               <input
+                className="h-4 w-4 shrink-0 accent-accent"
                 type="checkbox"
                 checked={activeProbes}
                 disabled={!ready || running}
@@ -143,7 +174,7 @@ export default function CheckWorkspace({
               />
               {preset === 'vpn'
                 ? 'Include active WebRTC / STUN test'
-                : 'Include Canvas, WebGL, Audio and bounded font probes'}
+                : 'Include Canvas, WebGL, audio and font checks'}
             </label>
           )}
           {(preset === 'webrtc' || preset === 'vpn') && (
@@ -151,6 +182,25 @@ export default function CheckWorkspace({
               Active WebRTC contacts Google STUN and shares your network address. No camera or microphone is requested.
             </p>
           )}
+          <noscript>
+            <p>Interactive checks need JavaScript. You can still read the <Link prefetch={false} className="text-accent underline" href="/docs">guide</Link> or the <Link prefetch={false} className="text-accent underline" href="/asn/13335">AS13335 directory entry</Link>.</p>
+          </noscript>
+          <div className="flex flex-wrap gap-3">
+            <button
+              className={cn(controlClass, 'bg-accent text-slate-950 font-semibold', isHome && 'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-6 hover:brightness-110', planning && 'w-full')}
+              disabled={!ready || running}
+              onClick={() => void start()}
+            >
+              {isHome && <ScanLine className="h-5 w-5" aria-hidden="true" />}
+              {running ? 'Checking…' : record ? 'Run check again' : 'Run check'}
+            </button>
+            {running && (
+              <button className={controlClass} onClick={() => controller.current?.abort()}>
+                Cancel
+              </button>
+            )}
+            {!planning && <Link className={controlClass} href="/compare">Compare records</Link>}
+          </div>
           <details className="text-sm text-slate-300">
             <summary className="min-h-11 cursor-pointer py-3">Scope and data handling</summary>
             <p className="text-sm leading-6 text-slate-400">
@@ -164,49 +214,13 @@ export default function CheckWorkspace({
               </Link>
             </p>
           </details>
-          <noscript>
-            <p>Interactive checks need JavaScript. You can still read the <Link prefetch={false} className="text-accent underline" href="/docs">guide</Link> or the <Link prefetch={false} className="text-accent underline" href="/asn/13335">AS13335 directory entry</Link>.</p>
-          </noscript>
-          <div className="flex flex-wrap gap-3">
-            <button
-              className={cn(controlClass, 'bg-accent text-slate-950 font-semibold')}
-              disabled={!ready || running}
-              onClick={() => void start()}
-            >
-              {running ? 'Checking…' : record ? 'Run check again' : 'Run check'}
-            </button>
-            {running && (
-              <button className={controlClass} onClick={() => controller.current?.abort()}>
-                Cancel
-              </button>
-            )}
-            <Link className={controlClass} href="/compare">
-              Compare records
-            </Link>
-          </div>
         </div>
-        <div className="min-w-0 rounded-2xl border border-white/10 bg-surface/70 p-5 space-y-4" aria-busy={running}>
-          <h2 className="text-xl font-semibold">Current check</h2>
-          <p role="status" aria-live="polite">
+        <div className={cn('min-w-0 rounded-2xl border border-white/10 p-5', planning ? 'bg-slate-900/60 sm:px-6' : 'space-y-4 bg-surface/70')} aria-busy={running}>
+          <h2 className="text-xl font-semibold">{planning ? 'What this check covers' : 'Current check'}</h2>
+          {planning && <CheckPlan preset={preset} active={activeProbes} />}
+          <p role="status" aria-live="polite" className={planning ? 'border-t border-white/10 pt-4 text-sm text-slate-400' : undefined}>
             {message}
           </p>
-          {isHome && !record && !running && (
-            <nav aria-label="Other tasks" className="divide-y divide-white/10 border-t border-white/10">
-              {[
-                ['/ip', 'Look up an IP address', 'Inspect one address you choose.'],
-                ['/asn/13335', 'Read an ASN directory entry', 'See the network behind AS13335 without running a check.'],
-                ['/compare', 'Compare saved checks', 'Use two records from this browser.'],
-              ].map(([href, label, detail]) => (
-                <Link key={href} href={href} className="group flex items-center justify-between gap-3 py-3">
-                  <span>
-                    <span className="font-medium text-accent group-hover:underline">{label}</span>
-                    <span className="mt-1 block text-sm text-slate-300">{detail}</span>
-                  </span>
-                  <span aria-hidden="true" className="text-accent">→</span>
-                </Link>
-              ))}
-            </nav>
-          )}
           {record && (
             <>
               <p>

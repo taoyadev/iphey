@@ -6,7 +6,7 @@ import DeferredHomeInteractive from '@/components/home/DeferredHomeInteractive';
 
 export default function HomePage() {
   return (
-    <PageLayout>
+    <>
       <JsonLd
         data={{
           '@context': 'https://schema.org',
@@ -16,7 +16,7 @@ export default function HomePage() {
               '@id': `${SITE_URL}/#page`,
               url: SITE_URL + '/',
               name: 'Check your browser and connection',
-              dateModified: '2026-12-27',
+              dateModified: '2026-12-28',
               isPartOf: { '@id': `${SITE_URL}/#website` },
               mainEntity: { '@id': `${SITE_URL}/#app` },
             },
@@ -33,8 +33,10 @@ export default function HomePage() {
           ],
         }}
       />
-      <DeferredHomeInteractive />
-      <HomeServerShell />
-    </PageLayout>
+      <PageLayout>
+        <DeferredHomeInteractive />
+        <HomeServerShell />
+      </PageLayout>
+    </>
   );
 }

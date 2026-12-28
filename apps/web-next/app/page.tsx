@@ -1,4 +1,6 @@
 import { JsonLd } from '@/components/seo/JsonLd';
+import { buildApiUrl } from '@/lib/api';
+import { earlyConnectionScript } from '@/lib/early-connection';
 import { API_URL, SITE_NAME, SITE_URL } from '@/lib/site';
 import { PageLayout } from '@/components/Layout/PageLayout';
 import { HomeServerShell } from '@/components/home/HomeServerShell';
@@ -10,6 +12,7 @@ export default function HomePage() {
   return (
     <>
       <link rel="preconnect" href={API_URL} crossOrigin="anonymous" />
+      <script dangerouslySetInnerHTML={{ __html: earlyConnectionScript(buildApiUrl('/api/v2/connection')) }} />
       <JsonLd
         data={{
           '@context': 'https://schema.org',

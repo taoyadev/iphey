@@ -21,6 +21,7 @@ import {
   TriangleAlert,
 } from 'lucide-react';
 import { buildApiUrl } from '@/lib/api';
+import { CONNECTION_REQUEST, CONNECTION_TIMEOUT_MS, takeEarlyConnection } from '@/lib/early-connection';
 import { type Exit, compareExits, connectionEvidence, exitEvidence } from '@/lib/lookup-evidence';
 import {
   type LocalFacts,
@@ -188,17 +189,19 @@ export default function LiveDashboard() {
     setBusy(mode);
     setError('');
     try {
-      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]);
-      const response = await fetch(buildApiUrl('/api/v2/connection'), {
-        method: mode === 'ip' ? 'POST' : 'GET',
-        cache: 'no-store',
-        credentials: 'omit',
-        redirect: 'error',
-        referrerPolicy: 'no-referrer',
-        signal,
-      });
-      if (!response.ok) throw new Error();
-      const payload: unknown = await response.json();
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(CONNECTION_TIMEOUT_MS)]);
+      const early = mode === 'ip' ? takeEarlyConnection() : undefined;
+      let payload: unknown;
+      if (early) payload = await early;
+      else {
+        const response = await fetch(buildApiUrl('/api/v2/connection'), {
+          ...CONNECTION_REQUEST,
+          method: mode === 'ip' ? 'POST' : 'GET',
+          signal,
+        });
+        if (!response.ok) throw new Error();
+        payload = await response.json();
+      }
       signal.throwIfAborted();
       if (mode === 'ip') {
         const next = exitEvidence(payload);

@@ -105,14 +105,14 @@ try {
   });
   try {
     const bootPage = await bootstrap.newPage();
+    const arrivalRequest = bootPage.waitForRequest(isArrivalPost);
     await bootPage.goto(base, { waitUntil: 'commit' });
     const action = bootPage.locator('#interactive-analysis button').first();
     await action.waitFor({ state: 'attached' });
     verify('slow JavaScript cannot expose an unbound active action', await action.isDisabled());
-    verify('no API requests before client scripts load', bootstrapLog.filter(isApi).length === 0);
-    const arrivalRequest = bootPage.waitForRequest(isArrivalPost);
-    releaseScripts();
     await arrivalRequest;
+    verify('the HTML asks for the IP once before client scripts load', bootstrapLog.filter(isApi).length === 1);
+    releaseScripts();
     await bootPage.waitForFunction(() => !document.querySelector('#interactive-analysis button')?.disabled);
     verify('action becomes usable after client initialization', await action.isEnabled());
     await bootPage.waitForLoadState('networkidle');

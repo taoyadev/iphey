@@ -37,6 +37,10 @@ it('isolates concurrent observations without provider or shared cache operations
       city: 'London',
       latitude: '0',
       longitude: '0',
+      postalCode: '  SW1A 1AA  ',
+      colo: ' lhr ',
+      httpProtocol: ' http/3 ',
+      tlsVersion: ' tlsV1.3 ',
     };
     const [network, missing] = await Promise.all([observe('192.0.2.8', data), observe('2001:db8::1'), observe('')]);
     expect(network).toEqual({
@@ -46,9 +50,54 @@ it('isolates concurrent observations without provider or shared cache operations
       org: 'Example network',
       country: 'GB',
       city: 'London',
+      latitude: 0,
+      longitude: 0,
+      postal: 'SW1A 1AA',
+      colo: 'LHR',
+      httpProtocol: 'HTTP/3',
+      tlsVersion: 'TLSv1.3',
     });
     expect(missing).toEqual({ ip: '2001:db8::1', source: 'Cloudflare request' });
     expect(await observe('192.0.2.8', { country: 'XX', asn: 0 })).toEqual({
+      ip: '192.0.2.8',
+      source: 'Cloudflare request',
+    });
+    expect(
+      await observe('192.0.2.8', {
+        latitude: '-90',
+        longitude: 180,
+        postalCode: '01234',
+        colo: 'JFK',
+        httpProtocol: 'HTTP/1.1',
+        tlsVersion: 'TLSv1.2',
+      })
+    ).toMatchObject({
+      latitude: -90,
+      longitude: 180,
+      postal: '01234',
+      colo: 'JFK',
+      httpProtocol: 'HTTP/1.1',
+      tlsVersion: 'TLSv1.2',
+    });
+    for (const value of ['', ' ', '0x10', '45 degrees', NaN, Infinity, null, true]) {
+      expect(await observe('192.0.2.8', { latitude: value, longitude: value, colo: 'SFO' })).toEqual({
+        ip: '192.0.2.8',
+        source: 'Cloudflare request',
+        colo: 'SFO',
+      });
+    }
+    expect(
+      await observe('192.0.2.8', {
+        latitude: '90.01',
+        longitude: '-180.01',
+        postalCode: ' ',
+        colo: 'SFO1',
+        httpProtocol: 'HTTP/99',
+        tlsVersion: 'TLSv9.9',
+        city: 'London',
+      })
+    ).toEqual({ ip: '192.0.2.8', source: 'Cloudflare request', city: 'London' });
+    expect(await observe('192.0.2.8', { postalCode: 123, colo: 123, httpProtocol: {}, tlsVersion: true })).toEqual({
       ip: '192.0.2.8',
       source: 'Cloudflare request',
     });

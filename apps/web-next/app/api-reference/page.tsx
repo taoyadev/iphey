@@ -12,12 +12,12 @@ const endpoints = [
   [
     'POST',
     '/api/v2/connection',
-    'Show my IP and Refresh use an empty request body. Returns the HTTP caller and optional network fields from the same Cloudflare request. No provider lookup or shared cache access. Enrichment is marked not-run. The read-only OpenAPI catalog describes the three GET operations.',
+    'Opening the homepage and Refresh use an empty request body. Returns the HTTP caller and optional network fields from the same Cloudflare request: org, asn, city, region, country, timezone, latitude (−90 to 90), longitude (−180 to 180), postal (string), colo (three-letter Cloudflare data center code), httpProtocol (such as HTTP/3) and tlsVersion (such as TLSv1.3). Coordinates are numbers, including zero, and estimate the IP location, not device geolocation. Missing or invalid fields are omitted. No provider lookup or shared cache access. Enrichment is marked not-run. The read-only OpenAPI catalog describes the three GET operations.',
   ],
   [
     'GET',
     '/api/v2/connection',
-    'The HTTP exit belongs to the caller. An assistant sees its own exit. IP enrichment can contact providers. If it fails, HTTP 200 can still contain an observed ip.value with enrichment.status set to unavailable.',
+    'Check proxy, VPN and risk uses GET. The HTTP exit belongs to the caller. An assistant sees its own exit. IP enrichment can contact providers. If it fails, HTTP 200 can still contain an observed ip.value with enrichment.status set to unavailable.',
   ],
   [
     'GET',
@@ -118,7 +118,7 @@ export default function APIPage() {
         </p>
       </section>
       <p className="text-sm text-slate-400">
-        Reference updated <time dateTime="2026-12-27">December 27, 2026</time>.
+        Reference updated <time dateTime="2026-12-28">December 28, 2026</time>.
       </p>
     </PageLayout>
   );

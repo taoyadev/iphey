@@ -70,23 +70,25 @@ export function directoryEvidence(input: unknown, asn: number) {
   return result.data;
 }
 
-const field = z.string().trim().min(1).max(512).optional();
-const requestNetwork = z.object({
-  source: z.literal('Cloudflare request'),
-  ip: z.string(),
-  org: field,
-  asn: z
-    .string()
-    .regex(/^AS[0-9]+$/)
-    .optional(),
-  city: field,
-  region: field,
-  country: z
-    .string()
-    .regex(/^[A-Z]{2}$/)
-    .optional(),
-  timezone: field,
-});
+const field = z.string().trim().min(1).max(512).optional().catch(undefined);
+const requestNetwork = z
+  .object({
+    source: z.literal('Cloudflare request'),
+    ip: z.string(),
+    org: field,
+    asn: z.string().regex(/^AS[0-9]+$/).optional().catch(undefined),
+    city: field,
+    region: field,
+    country: z.string().regex(/^[A-Z]{2}$/).optional().catch(undefined),
+    timezone: field,
+    latitude: z.number().finite().min(-90).max(90).optional().catch(undefined),
+    longitude: z.number().finite().min(-180).max(180).optional().catch(undefined),
+    postal: z.string().trim().min(1).max(512).regex(/^[^\p{Cc}]+$/u).optional().catch(undefined),
+    colo: z.string().regex(/^[A-Z]{3}$/).optional().catch(undefined),
+    httpProtocol: z.string().regex(/^HTTP\/(?:1\.[01]|2|3)$/).optional().catch(undefined),
+    tlsVersion: z.string().regex(/^TLSv1(?:\.[0-3])?$/).optional().catch(undefined),
+  })
+  .transform(value => Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined)) as typeof value);
 
 export function exitEvidence(input: unknown) {
   const { ip } = connectionEvidence(input);

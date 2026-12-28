@@ -104,6 +104,17 @@ const getWorkerIpService = (env: Env) => {
   return services;
 };
 
+// Cloudflare supplies coordinates as decimal strings. Do not coerce blank or non-decimal values to zero.
+function requestCoordinate(value: unknown, limit: number): number | undefined {
+  const number =
+    typeof value === 'number'
+      ? value
+      : typeof value === 'string' && /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(value.trim())
+        ? Number(value.trim())
+        : NaN;
+  return Number.isFinite(number) && Math.abs(number) <= limit ? number : undefined;
+}
+
 /**
  * Create Hono app with all routes
  */
@@ -195,6 +206,11 @@ export function createWorkerApp() {
     if (c.req.method === 'POST') {
       const { cf } = c.req.raw as Request & { cf?: IncomingRequestCfProperties };
       const asn = parseASN(cf?.asn);
+      const postal = typeof cf?.postalCode === 'string' ? cf.postalCode.trim() : '';
+      const colo = typeof cf?.colo === 'string' ? cf.colo.trim().toUpperCase() : '';
+      const httpProtocol = typeof cf?.httpProtocol === 'string' ? cf.httpProtocol.trim().toUpperCase() : '';
+      const tlsVersion =
+        typeof cf?.tlsVersion === 'string' ? cf.tlsVersion.trim().toUpperCase().replace(/^TLSV/, 'TLSv') : '';
       const network = {
         ip: parsed.ip,
         source: 'Cloudflare request',
@@ -204,6 +220,12 @@ export function createWorkerApp() {
         timezone: cf?.timezone ?? undefined,
         org: cf?.asOrganization || undefined,
         asn: asn ? `AS${asn}` : undefined,
+        latitude: requestCoordinate(cf?.latitude, 90),
+        longitude: requestCoordinate(cf?.longitude, 180),
+        postal: postal && postal.length <= 512 && /^[^\p{Cc}]+$/u.test(postal) ? postal : undefined,
+        colo: /^[A-Z]{3}$/.test(colo) ? colo : undefined,
+        httpProtocol: /^HTTP\/(?:1\.[01]|2|3)$/.test(httpProtocol) ? httpProtocol : undefined,
+        tlsVersion: /^TLSv1(?:\.[0-3])?$/.test(tlsVersion) ? tlsVersion : undefined,
       };
       return c.json({
         schemaVersion: 2,

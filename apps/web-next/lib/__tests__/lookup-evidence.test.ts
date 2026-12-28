@@ -127,14 +127,51 @@ it('selects an embedded save while keeping the baseline and never substitutes a 
 });
 
 it('uses only request metadata with a matching IP and known source', () => {
-  const network = { source: 'Cloudflare request', ip: address, asn: 'AS64496', city: 'London' };
+  const network = {
+    source: 'Cloudflare request',
+    ip: address,
+    asn: 'AS64496',
+    city: 'London',
+    org: 'Example network',
+    region: 'England',
+    country: 'GB',
+    timezone: 'Europe/London',
+    latitude: 0,
+    longitude: 0,
+    postal: 'SW1A 1AA',
+    colo: 'LHR',
+    httpProtocol: 'HTTP/3',
+    tlsVersion: 'TLSv1.3',
+  };
   const a = exitEvidence({ ...reply, network });
   expect(a.network).toEqual(network);
-  for (const patch of [{ source: 'unknown' }, { ip: other }, { city: 5 }, { asn: 'AS-invalid' }]) {
+  for (const patch of [{ source: 'unknown' }, { ip: other }, { ip: null }]) {
     expect(exitEvidence({ ...reply, network: { ...network, ...patch } })).toMatchObject({
       ip: address,
       network: undefined,
     });
+  }
+  for (const [key, invalid] of [
+    ['city', 5],
+    ['asn', 'AS-invalid'],
+    ['org', ' '],
+    ['region', {}],
+    ['country', 'GBR'],
+    ['timezone', false],
+    ['latitude', 91],
+    ['latitude', '0'],
+    ['latitude', NaN],
+    ['longitude', -181],
+    ['longitude', Infinity],
+    ['postal', ' '],
+    ['postal', 1234],
+    ['colo', 'LHR4'],
+    ['httpProtocol', 'HTTP/99'],
+    ['tlsVersion', 'TLSv9.9'],
+  ] as const) {
+    const checked = exitEvidence({ ...reply, network: { ...network, [key]: invalid } });
+    expect(checked.network).not.toHaveProperty(key);
+    expect(checked.network).toEqual(Object.fromEntries(Object.entries(network).filter(([name]) => name !== key)));
   }
   expect(() => exitEvidence({ ...reply, ip: { ...observation, observedAt: -1 } })).toThrow();
   expect(() => addressEvidence({ ...details, fetchedAt: 1e30 }, address)).toThrow();

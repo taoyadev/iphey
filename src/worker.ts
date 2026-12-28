@@ -200,7 +200,7 @@ export function createWorkerApp() {
         source: 'Cloudflare request',
         city: cf?.city ?? undefined,
         region: cf?.region ?? undefined,
-        country: cf?.country === 'XX' || cf?.country === 'T1' ? undefined : cf?.country,
+        country: cf?.country && !['XX', 'T1'].includes(cf.country) ? cf.country : undefined,
         timezone: cf?.timezone ?? undefined,
         org: cf?.asOrganization || undefined,
         asn: asn ? `AS${asn}` : undefined,

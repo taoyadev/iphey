@@ -6,6 +6,8 @@ This is the canonical deployment record for `iphey`. It documents the current pr
 
 - API runtime: Cloudflare Worker `iphey-api`
 - API URL: `https://api.iphey.org`
+- Homepage IP request: `https://iphey.org/api/v2/connection`, a Worker route in `wrangler.toml` that runs ahead of Pages.
+  The deploy token needs Workers Routes Write on the zone to change it.
 - Frontend runtime: Cloudflare Pages project `iphey`
 - Frontend custom domain: `iphey.org`
 - Default release path: push to `main` -> GitHub Actions workflow `.github/workflows/deploy.yml`

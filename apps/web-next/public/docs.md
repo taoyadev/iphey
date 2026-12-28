@@ -2,9 +2,13 @@
 
 [HTML guide](https://iphey.org/docs) · Updated December 28, 2026
 
+## See your public IP
+
+Choose **Show my IP** on [My IP](https://iphey.org/). This uses the HTTP request to iphey and available Cloudflare network details. It starts no provider lookup or browser scan. **Hide** conceals that panel. Change networks and choose **Refresh** to compare two observations in memory. A failed refresh leaves a dated result. **Get provider details** may send the exit of a new request to an IP data provider.
+
 ## Check the browser in front of you
 
-Open [My check](https://iphey.org/) on the device in question. Review the selected checks and choose **Run check**. The server observes the caller’s HTTP exit and can use providers for IP information. If an assistant makes the request, this is the assistant’s connection. A remote request cannot run the person’s browser probes.
+Open [Browser checks](https://iphey.org/#interactive-analysis) on the device in question. Review the selected checks and choose **Run check**. The server observes the caller’s HTTP exit and can use providers for IP information. If an assistant makes the request, this is the assistant’s connection. A remote request cannot run the person’s browser probes.
 
 Browser properties remain in the tab unless saved or exported. Active WebRTC contacts a STUN server and exposes a network address to it. Enable it only if wanted. Optional AI explanation is a separate action. DNS resolvers and independent IPv4 and IPv6 paths are outside this check.
 

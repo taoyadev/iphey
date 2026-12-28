@@ -3,18 +3,22 @@ import { connectionResponseSchema } from '../../../src/schemas/scan';
 import { parseIP } from '../../../src/utils/networkInput';
 import type { ConnectionObservation } from '../../../src/types/scan';
 
+const time = z.number().int().positive().max(8640000000000000);
 const enrichmentSchema = connectionResponseSchema.shape.enrichment;
+const provider = enrichmentSchema.shape.value.unwrap().extend({ fetchedAt: time });
 const httpResponse = connectionResponseSchema.extend({ enrichment: z.unknown().optional() });
 
 /** Keep the exit observed for this request even when its optional metadata cannot be used. */
 export function connectionEvidence(input: unknown): ConnectionObservation {
   const response = httpResponse.safeParse(input);
-  if (!response.success || !response.data.ip.source.trim()) throw new Error('The HTTP exit could not be verified.');
+  if (!response.success || !time.safeParse(response.data.ip.observedAt).success || !response.data.ip.source.trim())
+    throw new Error('The HTTP exit could not be verified.');
   const { ip } = response.data;
   const parsed = enrichmentSchema.safeParse(response.data.enrichment);
   const observed = parsed.success && parsed.data.status === 'observed' ? parsed.data : null;
   if (
     observed?.value &&
+    time.safeParse(observed.value.fetchedAt).success &&
     observed.source === observed.value.source &&
     parseIP(observed.value.ip)?.ip === parseIP(ip.value)?.ip
   ) {
@@ -33,7 +37,7 @@ export function connectionEvidence(input: unknown): ConnectionObservation {
 }
 
 export function addressEvidence(input: unknown, address: string) {
-  const parsed = enrichmentSchema.shape.value.unwrap().safeParse(input);
+  const parsed = provider.safeParse(input);
   const requested = parseIP(address);
   if (!requested || !parsed.success || parseIP(parsed.data.ip)?.ip !== requested.ip) {
     throw new Error('The provider response could not be verified for the requested address.');
@@ -64,4 +68,47 @@ export function directoryEvidence(input: unknown, asn: number) {
     throw new Error('The directory response could not be verified for the requested ASN.');
   }
   return result.data;
+}
+
+const field = z.string().trim().min(1).max(512).optional();
+const requestNetwork = z.object({
+  source: z.literal('Cloudflare request'),
+  ip: z.string(),
+  org: field,
+  asn: z
+    .string()
+    .regex(/^AS[0-9]+$/)
+    .optional(),
+  city: field,
+  region: field,
+  country: z
+    .string()
+    .regex(/^[A-Z]{2}$/)
+    .optional(),
+  timezone: field,
+});
+
+export function exitEvidence(input: unknown) {
+  const { ip } = connectionEvidence(input);
+  const parsed = parseIP(ip.value!);
+  if (!parsed || ip.source !== 'HTTP request at Cloudflare') throw new Error('Unknown HTTP source.');
+  const meta = requestNetwork.safeParse((input as { network?: unknown }).network);
+  const network = meta.success && parseIP(meta.data.ip)?.ip === parsed.ip ? meta.data : undefined;
+  return { ...parsed, observedAt: ip.observedAt, network };
+}
+
+export type Exit = ReturnType<typeof exitEvidence>;
+
+export function compareExits(previous: Exit, current: Exit) {
+  const a = previous.network;
+  const b = current.network;
+  const changes: string[] = [];
+  if (previous.family !== current.family) changes.push(`IPv${previous.family} → IPv${current.family}`);
+  if (a && b) {
+    const differs = (key: keyof typeof a) => a[key] && b[key] && a[key] !== b[key];
+    if (differs('org') || differs('asn')) changes.push('Network changed');
+    if (differs('city') || differs('region') || differs('country') || differs('timezone'))
+      changes.push('Location estimate changed');
+  }
+  return [previous.ip === current.ip ? 'IP unchanged' : 'IP changed', ...changes].join(' · ');
 }

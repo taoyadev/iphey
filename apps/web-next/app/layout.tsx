@@ -2,9 +2,9 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { SITE_NAME, SITE_URL } from '@/lib/site';
 
-const title = `${SITE_NAME} – Browser and connection checks`;
+const title = `${SITE_NAME} – What is my IP? IP lookup and network checks`;
 const description =
-  'Check this browser and its HTTP exit, look up a specific IP or ASN, or compare two checks saved in this browser.';
+  'See your public IP, approximate location, organization and ASN on request. Look up IPv4 and IPv6 addresses or compare connections after switching VPNs.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
         url: '/og-image.svg',
         width: 1200,
         height: 630,
-        alt: `${SITE_NAME} — Browser and Connection Checks`,
+        alt: `${SITE_NAME} — Public IP and Network Checks`,
       },
     ],
   },

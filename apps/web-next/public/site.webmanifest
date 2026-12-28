@@ -1,7 +1,7 @@
 {
   "name": "iphey",
   "short_name": "iphey",
-  "description": "Check this browser, look up a network or compare measurements saved on this device.",
+  "description": "See your public IP, look up an address or compare network and browser checks.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0b0f17",

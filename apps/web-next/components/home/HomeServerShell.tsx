@@ -3,11 +3,11 @@ import Link from 'next/link';
 
 export function HomeServerShell() {
   return (
-    <section className="space-y-6 border-t border-white/10 pt-6">
+    <section className="space-y-6">
       <nav aria-label="Other tasks" className="grid gap-3 md:grid-cols-3 md:gap-6">
         {[
-          ['/ip', 'Look up an IP address', 'Check an address you choose.'],
-          ['/asn/13335', 'Read an ASN directory entry', 'See who operates AS13335.'],
+          ['/leaks', 'Check for leaks', 'Compare your HTTP exit with WebRTC'],
+          ['/asn', 'Look up an ASN', 'Find an organization by network number.'],
           ['/compare', 'Compare saved checks', 'Review two records from this browser.'],
         ].map(([href, label, detail]) => (
           <Link key={href} href={href} className="group py-1 focus-visible:outline focus-visible:outline-accent">

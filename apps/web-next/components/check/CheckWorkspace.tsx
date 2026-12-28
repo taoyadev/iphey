@@ -42,8 +42,8 @@ export default function CheckWorkspace({
   embedded?: boolean;
   onSaved?: (id: string) => void;
 }) {
-  const Heading = embedded ? 'h2' : 'h1';
   const isHome = !fixed && !embedded && initialPreset === 'environment';
+  const Heading = embedded || isHome ? 'h2' : 'h1';
   const [ready, setReady] = useState(false);
   useEffect(() => {
     setReady(true);
@@ -111,11 +111,11 @@ export default function CheckWorkspace({
     setActiveProbes(false);
   };
   return (
-    <section id="interactive-analysis" className="space-y-6 scroll-mt-28">
+    <section id={isHome ? undefined : 'interactive-analysis'} className="space-y-6 scroll-mt-28">
       <div className={cn('grid gap-6 lg:grid-cols-[1.1fr,1fr]', isHome && 'items-start lg:gap-12 xl:gap-16')}>
         <div className={isHome ? 'min-w-0 space-y-4' : 'space-y-5'}>
           {!isHome && <p className="text-sm font-medium text-accent">{SITE_NAME} · Browser and network tools</p>}
-          <Heading className={cn('text-3xl font-semibold tracking-tight text-white md:text-5xl', isHome && 'text-balance leading-tight md:text-[2.625rem] md:leading-[1.12]')}>
+          <Heading className={cn('text-3xl font-semibold tracking-tight text-white md:text-5xl', isHome && 'text-balance text-2xl leading-tight md:text-3xl')}>
             {titles[initialPreset] ?? 'Check your browser and connection'}
           </Heading>
           <p className="max-w-xl leading-6 text-slate-300">

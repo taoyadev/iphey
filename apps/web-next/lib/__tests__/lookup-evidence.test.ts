@@ -2,7 +2,7 @@ import { it, expect } from 'vitest';
 import type { ScanRecord } from '../../../../src/types/scan';
 import { compareScans } from '../../../../src/utils/compareScans';
 import { createRecordExport, selectSavedPair } from '../records';
-import { connectionEvidence, addressEvidence, directoryEvidence } from '../lookup-evidence';
+import { connectionEvidence, addressEvidence, directoryEvidence, exitEvidence, compareExits } from '../lookup-evidence';
 import { buildAsnAnalysis } from '../../../../src/utils/asnAnalysis';
 
 const address = '192.0.2.1';
@@ -124,4 +124,25 @@ it('selects an embedded save while keeping the baseline and never substitutes a 
   expect(selectSavedPair(records, pair, 'new')).toEqual({ baseline: 'baseline', current: 'new' });
   expect(selectSavedPair(records, pair)).toEqual(pair);
   expect(selectSavedPair([records[0], records[2]], pair)).toEqual({ baseline: 'baseline', current: '' });
+});
+
+it('uses only request metadata with a matching IP and known source', () => {
+  const network = { source: 'Cloudflare request', ip: address, asn: 'AS64496', city: 'London' };
+  const a = exitEvidence({ ...reply, network });
+  expect(a.network).toEqual(network);
+  for (const patch of [{ source: 'unknown' }, { ip: other }, { city: 5 }, { asn: 'AS-invalid' }]) {
+    expect(exitEvidence({ ...reply, network: { ...network, ...patch } })).toMatchObject({
+      ip: address,
+      network: undefined,
+    });
+  }
+  expect(() => exitEvidence({ ...reply, ip: { ...observation, observedAt: -1 } })).toThrow();
+  expect(() => addressEvidence({ ...details, fetchedAt: 1e30 }, address)).toThrow();
+  const city = exitEvidence({ ...reply, network: { ...network, city: 'York', asn: 'AS64497' } });
+  expect(compareExits(a, city)).toBe('IP unchanged · Network changed · Location estimate changed');
+  const v6 = exitEvidence({ ...reply, ip: { ...observation, value: '2001:db8::1' } });
+  expect(compareExits(a, v6)).toBe('IP changed · IPv4 → IPv6');
+  expect(compareExits(v6, exitEvidence({ ...reply, ip: { ...observation, value: '2001:0db8:0:0:0:0:0:1' } }))).toBe(
+    'IP unchanged'
+  );
 });

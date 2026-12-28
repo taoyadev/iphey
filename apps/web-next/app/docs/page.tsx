@@ -15,9 +15,9 @@ export default function DocsPage() {
         <ul className="space-y-3 text-slate-300">
           <li>
             <Link className="text-accent underline" href="/">
-              Check this browser
+              Show my IP
             </Link>{' '}
-            to see the HTTP exit for its own request and the browser properties you select.
+            shows the address seen for one request, plus available Cloudflare location and network details. It runs no browser probes.
           </li>
           <li>
             <Link className="text-accent underline" href="/ip">
@@ -40,7 +40,7 @@ export default function DocsPage() {
         </ul>
         <p>
           An assistant calling the connection API measures its own request. To check your device, open this site on that
-          device and choose Run check.
+          device. Open Browser checks and choose Run check for optional measurements.
         </p>
         <p className="text-sm text-slate-400">
           Updated <time dateTime="2026-12-28">December 28, 2026</time> ·{' '}
@@ -68,11 +68,11 @@ export default function DocsPage() {
       <section id="start" className="space-y-3">
         <h2 className="text-2xl font-semibold">Start and repeat</h2>
         <p>
-          Choose a task on My check, review its scope and select Run check. Optional active probes run only when
+          Choose Show my IP, switch networks and select Refresh to compare the last two observations in this tab. Get provider details can send the IP of a new request to an IP data provider. For a full check, open Browser checks, review its scope and choose Run check. Optional active probes run only when
           selected. Save a baseline, change one setting or network, repeat the same scope and open Compare.
         </p>
         <Link className="inline-block min-h-11 py-3 text-accent underline" href="/">
-          Open My check
+          Open My IP
         </Link>
       </section>
       <section id="evidence" className="space-y-3">

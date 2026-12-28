@@ -2,7 +2,7 @@
 
 [HTML reference](https://iphey.org/api-reference) · [OpenAPI 3.1](https://iphey.org/openapi.json) · [Catalog](https://iphey.org/.well-known/api-catalog)
 
-Base URL `https://api.iphey.org`. The three GET operations below require no application key. Updated December 27, 2026.
+Base URL `https://api.iphey.org`. The three GET operations below require no application key. Updated December 28, 2026.
 
 ## Identify an ASN
 
@@ -23,6 +23,8 @@ The documentation address in `GET /api/ip/192.0.2.1` demonstrates HTTP 422. Use 
 ## Understand the caller
 
 `GET /api/v2/connection` observes the HTTP caller and attempts IP enrichment. An assistant calling this endpoint measures its own request. It cannot obtain a user’s IP or fingerprint that way. Read `ip.value`, `ip.source` and `ip.observedAt` (Unix milliseconds). HTTP 200 can still have `enrichment.status: unavailable` and a null value. Keep the HTTP observation and leave metadata unknown.
+
+The homepage uses a separate bodyless `POST /api/v2/connection` only after **Show my IP** or **Refresh**. It returns the same HTTP observation with `enrichment.status` set to `not-run`. Optional `network` fields come from Cloudflare on this request. Check `network.ip` against `ip.value` and `network.source` against `Cloudflare request`. The response is marked `no-store`. No provider, shared cache or browser measurement is involved. Do not substitute the GET operation for this action.
 
 ## Failures and privacy
 

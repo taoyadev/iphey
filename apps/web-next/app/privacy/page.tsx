@@ -11,18 +11,22 @@ export default function PrivacyPage() {
     <PageLayout>
       <h1 className="text-4xl font-semibold">How this version handles data</h1>
       <p>
-        Updated November 6, 2026. These statements describe the application flow, not a promise that every
+        Updated December 28, 2026. These statements describe the application flow, not a promise that every
         infrastructure provider keeps no logs.
       </p>
       <div className="space-y-6">
         {[
+          [
+            'Show my IP and Refresh',
+            'Opening the homepage starts no API request or browser test. Like other web hosts, Cloudflare receives your address when serving the page. Show my IP and Refresh make a separate request to iphey to display its HTTP exit and available Cloudflare network information. Neither action queries an external IP database. The response is marked no-store. The panel keeps the last two successful observations in page memory only. Hide conceals this panel without clearing your clipboard or other results.',
+          ],
           [
             'Browser checks',
             'After Run check, iphey reads basic browser properties such as language, timezone and screen dimensions. Canvas, WebGL, silent Audio and bounded font measurements require the selected probe scope. The current workspace keeps these measurements in this tab; it does not send the fingerprint to the Worker. No precise geolocation is requested.',
           ],
           [
             'Connection and IP providers',
-            'Connection requests reach the Cloudflare Worker, which observes the HTTP client IP. IP metadata may be queried from IPbot, IPinfo or Cloudflare Radar, depending on deployment configuration. Specified public IP queries send the queried address. Special-use IPs are classified locally in the lookup tool.',
+            'Get provider details, Use my IP in IP lookup and connection checks started with Run check can send the IP of that request to IPbot, IPinfo or Cloudflare Radar, depending on deployment configuration. Specified public IP queries send the queried address. Special-use IPs are classified locally in the lookup tool.',
           ],
           [
             'Active WebRTC',

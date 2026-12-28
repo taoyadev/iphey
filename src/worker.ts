@@ -14,7 +14,7 @@ import { cacheWarmer } from './utils/cacheWarming';
 import { logger } from './utils/logger';
 import { ApiError } from './utils/apiError';
 import { generateReportWithLookup } from './services/report';
-import type { ExecutionContext, ScheduledEvent } from '@cloudflare/workers-types';
+import type { ExecutionContext, IncomingRequestCfProperties, ScheduledEvent } from '@cloudflare/workers-types';
 import type { ReportRequestBody } from './types/report';
 import type { Env } from './worker/types';
 import { createWorkerIpService } from './services/ipService.worker';
@@ -178,7 +178,7 @@ export function createWorkerApp() {
   });
 
   // Observation contract: HTTP exit remains available even when enrichment fails.
-  app.get('/api/v2/connection', async c => {
+  app.on(['GET', 'POST'], '/api/v2/connection', async c => {
     const requestId = c.get('requestId');
     const observedAt = Date.now();
     const parsed = parseIP(c.req.header('cf-connecting-ip') ?? '');
@@ -191,6 +191,34 @@ export function createWorkerApp() {
       observedAt,
       limitation: 'This identifies this HTTP request only; it does not test DNS or independent IPv4/IPv6 paths.',
     };
+    // A bodyless POST fails closed on older Workers which enrich every GET.
+    if (c.req.method === 'POST') {
+      const { cf } = c.req.raw as Request & { cf?: IncomingRequestCfProperties };
+      const asn = parseASN(cf?.asn);
+      const network = {
+        ip: parsed.ip,
+        source: 'Cloudflare request',
+        city: cf?.city ?? undefined,
+        region: cf?.region ?? undefined,
+        country: cf?.country === 'XX' || cf?.country === 'T1' ? undefined : cf?.country,
+        timezone: cf?.timezone ?? undefined,
+        org: cf?.asOrganization || undefined,
+        asn: asn ? `AS${asn}` : undefined,
+      };
+      return c.json({
+        schemaVersion: 2,
+        requestId,
+        ip,
+        network,
+        enrichment: {
+          status: 'not-run',
+          value: null,
+          source: 'IP providers',
+          observedAt,
+          limitation: 'This observation uses only the incoming request.',
+        },
+      });
+    }
     let enrichment;
     try {
       const value = await getWorkerIpService(c.env).lookupIpInsight(parsed.ip, c.req.raw.signal);

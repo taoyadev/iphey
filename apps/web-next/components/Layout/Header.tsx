@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { SITE_NAME } from '@/lib/site';
 
 const tools = [
-  ['/', 'My check'],
+  ['/', 'My IP'],
   ['/ip', 'IP lookup'],
   ['/asn', 'ASN lookup'],
   ['/leaks', 'Leak test'],

@@ -38,14 +38,13 @@ export const Footer = () => {
               <div className="flex flex-col">
                 <span className="text-xl font-bold text-white tracking-tight">{SITE_NAME}</span>
                 <span className="text-[10px] text-slate-400 -mt-1 tracking-wider uppercase">
-                  Browser and connection checks
+                  IP lookup and network checks
                 </span>
               </div>
             </div>
 
             <p className="text-sm text-slate-400 leading-relaxed max-w-md mb-4">
-              Check browser and connection observations, inspect their sources and limits, and compare changes on this
-              device.
+              See your public IP, look up another address or compare network and browser checks on this device.
             </p>
 
             <div>
@@ -112,7 +111,7 @@ export const Footer = () => {
         <div className="py-6 border-t border-white/5">
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <p className="text-xs text-slate-500 text-center">
-              © {currentYear} {SITE_NAME} Browser and connection checks. All rights reserved.
+              © {currentYear} {SITE_NAME} IP lookup and network checks. All rights reserved.
             </p>
           </div>
         </div>

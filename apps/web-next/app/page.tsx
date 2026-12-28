@@ -2,6 +2,8 @@ import { JsonLd } from '@/components/seo/JsonLd';
 import { SITE_NAME, SITE_URL } from '@/lib/site';
 import { PageLayout } from '@/components/Layout/PageLayout';
 import { HomeServerShell } from '@/components/home/HomeServerShell';
+import PublicIP from '@/components/home/PublicIP';
+import LookupWorkspace from '@/components/check/LookupWorkspace';
 import DeferredHomeInteractive from '@/components/home/DeferredHomeInteractive';
 
 export default function HomePage() {
@@ -15,7 +17,7 @@ export default function HomePage() {
               '@type': 'WebPage',
               '@id': `${SITE_URL}/#page`,
               url: SITE_URL + '/',
-              name: 'Check your browser and connection',
+              name: 'Your public IP and network details',
               dateModified: '2026-12-28',
               isPartOf: { '@id': `${SITE_URL}/#website` },
               mainEntity: { '@id': `${SITE_URL}/#app` },
@@ -28,12 +30,14 @@ export default function HomePage() {
               publisher: { '@id': `${SITE_URL}/#publisher` },
               applicationCategory: 'UtilitiesApplication',
               description:
-                'Check browser properties and the HTTP exit, look up networks and compare locally saved checks.',
+                'See your public IP on request, look up IPv4, IPv6 or ASN details and compare connections.',
             },
           ],
         }}
       />
       <PageLayout>
+        <PublicIP />
+        <LookupWorkspace home />
         <DeferredHomeInteractive />
         <HomeServerShell />
       </PageLayout>

@@ -70,7 +70,6 @@ negative-path regressions and managed OpenClaw desktop/mobile/keyboard QA are
 required. Existing environment failures are recorded separately. No production
 publication is authorized by this implementation task.
 
-
 ## Production authorization
 
 On 2026-11-06 the user explicitly requested production deployment. This supersedes
@@ -79,3 +78,16 @@ candidate. Authorized targets are the existing `iphey-api` Worker, `iphey` Pages
 project and their documented `api.iphey.org` / `iphey.org` domains in the verified
 `taoyadev` Cloudflare account. The existing main-to-Actions release route is used.
 Unrelated account resources and new paid infrastructure remain out of scope.
+
+## Homepage observation (28 December 2026)
+
+Page load performs no API call or browser measurement. Show my IP and Refresh each allow one
+bodyless POST on the existing connection path, with an eight-second deadline, no redirects
+and no fallback. Earlier Workers reject the method, so a mixed release cannot trigger GET
+enrichment. The observation is per caller, cannot be precomputed, and costs one Worker
+invocation with the existing instance rate limit. No provider, KV, shared result cache,
+history write or background job is allowed on this path. The client retains two observations
+in memory. Approximate network fields come only from the same Cloudflare request.
+Get provider details explicitly requests the existing enriched GET for the new HTTP exit.
+Discard metadata if the address or provenance fails verification. Keep the three GET
+operations in the machine-readable read catalog and preserve all existing URLs.

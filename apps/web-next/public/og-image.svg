@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
-  <title id="title">iphey - Browser and connection checks</title>
+  <title id="title">iphey - Public IP and network checks</title>
   <desc id="desc">iphey branding card for link previews</desc>
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0EA5E9" />
-      <stop offset="50%" stop-color="#6366F1" />
+      <stop offset="0%" stop-color="#0e1822" />
+      <stop offset="50%" stop-color="#0b3437" />
       <stop offset="100%" stop-color="#0F172A" />
     </linearGradient>
     <linearGradient id="card" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -18,14 +18,14 @@
   <rect width="1200" height="630" fill="url(#bg)" />
   <rect x="120" y="110" width="960" height="410" rx="36" fill="url(#card)" filter="url(#shadow)" stroke="#38BDF8" stroke-opacity="0.3" />
   <text x="180" y="230" fill="#E2E8F0" font-family="'Inter', 'Segoe UI', sans-serif" font-size="64" font-weight="700" letter-spacing="-1">iphey</text>
-  <text x="180" y="290" fill="#A5B4FC" font-family="'Inter', 'Segoe UI', sans-serif" font-size="30" font-weight="600">Browser and connection checks</text>
+  <text x="180" y="290" fill="#26e9ca" font-family="'Inter', 'Segoe UI', sans-serif" font-size="30" font-weight="600">Public IP and network checks</text>
   <text x="180" y="360" fill="#CBD5E1" font-family="'Inter', 'Segoe UI', sans-serif" font-size="24">Look up an IP or ASN · Compare saved checks</text>
   <g transform="translate(820 200)">
     <circle cx="110" cy="110" r="100" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.4" />
-    <circle cx="110" cy="110" r="80" fill="none" stroke="#A5B4FC" stroke-width="10" stroke-dasharray="18 12" stroke-opacity="0.8" />
+    <circle cx="110" cy="110" r="80" fill="none" stroke="#26e9ca" stroke-width="10" stroke-dasharray="18 12" stroke-opacity="0.8" />
     <circle cx="110" cy="110" r="56" fill="none" stroke="#22D3EE" stroke-width="10" stroke-dasharray="8 10" stroke-opacity="0.9" />
     <circle cx="110" cy="110" r="24" fill="#10B981" opacity="0.9" />
-    <text x="90" y="120" fill="#0B1120" font-family="'Inter', 'Segoe UI', sans-serif" font-size="28" font-weight="700">99%</text>
+    <text x="90" y="120" fill="#0B1120" font-family="'Inter', 'Segoe UI', sans-serif" font-size="28" font-weight="700">IP</text>
   </g>
-  <text x="180" y="420" fill="#94A3B8" font-family="'Inter', 'Segoe UI', sans-serif" font-size="22">Zero data stored · Open API · Cloudflare &amp; ipinfo failover</text>
+  <text x="180" y="420" fill="#94A3B8" font-family="'Inter', 'Segoe UI', sans-serif" font-size="22">On-demand IP details · Optional browser checks</text>
 </svg>

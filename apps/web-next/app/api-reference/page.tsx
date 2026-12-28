@@ -10,6 +10,11 @@ export const metadata = buildPageMetadata({
 });
 const endpoints = [
   [
+    'POST',
+    '/api/v2/connection',
+    'Show my IP and Refresh use an empty request body. Returns the HTTP caller and optional network fields from the same Cloudflare request. No provider lookup or shared cache access. Enrichment is marked not-run. The read-only OpenAPI catalog describes the three GET operations.',
+  ],
+  [
     'GET',
     '/api/v2/connection',
     'The HTTP exit belongs to the caller. An assistant sees its own exit. IP enrichment can contact providers. If it fails, HTTP 200 can still contain an observed ip.value with enrichment.status set to unavailable.',
@@ -85,7 +90,7 @@ export default function APIPage() {
       </p>
       <div className="space-y-5">
         {endpoints.map(([method, path, description]) => (
-          <section key={path} className="space-y-3 rounded-xl border border-white/10 p-5">
+          <section key={method + path} className="space-y-3 rounded-xl border border-white/10 p-5">
             <h2 className="break-all font-mono text-lg">
               {method} {path}
             </h2>

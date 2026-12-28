@@ -3,7 +3,6 @@
 import { Fingerprint, Menu } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { SITE_NAME } from '@/lib/site';
 
 const tools = [
   ['/', 'My IP'],
@@ -34,13 +33,13 @@ export function Header() {
 
   return (
     <header className="border-b border-white/10 bg-surface px-4 md:px-8">
-      <div className="mx-auto flex max-w-7xl items-center gap-4 py-2 lg:gap-8 lg:py-3">
+      <div className="mx-auto flex max-w-7xl items-center gap-4 max-[359px]:gap-1 py-2 lg:gap-8 lg:py-3">
         <Link
-          className="inline-flex min-h-11 items-center gap-2 text-2xl font-semibold tracking-tight text-accent"
+          className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap text-2xl max-[359px]:gap-1 max-[359px]:text-base font-semibold tracking-tight text-accent"
           href="/"
         >
-          <Fingerprint aria-hidden="true" className="h-7 w-7" />
-          {SITE_NAME}
+          <Fingerprint aria-hidden="true" className="h-7 w-7 max-[359px]:size-5" />
+          IPhey.org
         </Link>
         <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex">
           {tools.map(navLink)}

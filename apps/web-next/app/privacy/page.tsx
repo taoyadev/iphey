@@ -11,7 +11,8 @@ export default function PrivacyPage() {
     <PageLayout>
       <h1 className="text-4xl font-semibold">How this version handles data</h1>
       <p>
-        Updated December 28, 2026. These statements describe the application flow.
+        Updated December 28, 2026. These statements describe the application flow, not a promise that every
+        infrastructure provider keeps no logs.
       </p>
       <div className="space-y-6">
         {[
@@ -37,7 +38,7 @@ export default function PrivacyPage() {
           ],
           [
             'Cache and logs',
-            'The Worker may cache IP metadata from requested provider lookups in memory or KV, not from the homepage arrival request. Defaults are five minutes fresh and thirty minutes maximum age; IPbot defaults are up to 24 hours, with shorter high-risk cache periods. Deployment configuration may differ. HTTP access paths and operational errors can appear in platform logs. The deployed log-retention settings are not specified here.',
+            'The Worker may cache IP metadata from requested provider lookups in memory or KV, not from the homepage arrival request. Defaults are five minutes fresh and thirty minutes maximum age; IPbot defaults are up to 24 hours, with shorter high-risk cache periods. Deployment configuration may differ. HTTP access paths and operational errors can appear in platform logs. This repository does not establish the deployed log-retention settings, so no zero-retention claim is made.',
           ],
           [
             'Legacy report and optional AI interfaces',

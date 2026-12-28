@@ -1,14 +1,15 @@
 import { JsonLd } from '@/components/seo/JsonLd';
-import { SITE_NAME, SITE_URL } from '@/lib/site';
+import { API_URL, SITE_NAME, SITE_URL } from '@/lib/site';
 import { PageLayout } from '@/components/Layout/PageLayout';
 import { HomeServerShell } from '@/components/home/HomeServerShell';
-import PublicIP from '@/components/home/PublicIP';
+import LiveDashboard from '@/components/home/LiveDashboard';
 import LookupWorkspace from '@/components/check/LookupWorkspace';
 import DeferredHomeInteractive from '@/components/home/DeferredHomeInteractive';
 
 export default function HomePage() {
   return (
     <>
+      <link rel="preconnect" href={API_URL} crossOrigin="anonymous" />
       <JsonLd
         data={{
           '@context': 'https://schema.org',
@@ -30,13 +31,13 @@ export default function HomePage() {
               publisher: { '@id': `${SITE_URL}/#publisher` },
               applicationCategory: 'UtilitiesApplication',
               description:
-                'See your public IP on request, look up IPv4, IPv6 or ASN details and compare connections.',
+                'See your public IP, location, network and browser details, look up IPv4, IPv6 or ASN records and compare connections.',
             },
           ],
         }}
       />
       <PageLayout>
-        <PublicIP />
+        <LiveDashboard />
         <LookupWorkspace home />
         <DeferredHomeInteractive />
         <HomeServerShell />

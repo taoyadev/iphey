@@ -3,7 +3,8 @@ import { readFile, stat } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 const root = resolve('apps/web-next/out');
 const port = Number(process.env.OPENCLAW_PORT || process.argv[process.argv.indexOf('--port') + 1]);
-if (!Number.isInteger(port) || port < 3200 || port > 4999) throw new Error('Managed preview port required');
+const managed = (port >= 3200 && port <= 4999) || (port >= 29200 && port <= 32399);
+if (!Number.isInteger(port) || !managed) throw new Error('Managed preview port required');
 const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript', '.css':'text/css', '.json':'application/json', '.svg':'image/svg+xml', '.png':'image/png', '.ico':'image/x-icon', '.woff2':'font/woff2' };
 createServer(async (req,res) => {
   try {

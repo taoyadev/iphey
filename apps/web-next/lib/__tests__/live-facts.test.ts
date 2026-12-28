@@ -1,5 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
-import { compareWithNetwork, countryName, formatOffset, readLocalFacts, refineLocalFacts } from '../live-facts';
+import {
+  compareWithNetwork,
+  countryName,
+  formatOffset,
+  languageName,
+  readLocalFacts,
+  refineLocalFacts,
+  zoneOffsetMinutes,
+} from '../live-facts';
 import type { LocalFacts } from '../live-facts';
 
 const chromeMac =
@@ -238,5 +246,19 @@ describe('comparisons at the observation instant', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe('labels shown on the homepage', () => {
+  it('names languages with their region and keeps unusable tags readable', () => {
+    expect(languageName('zh-CN')).toBe('Chinese (China)');
+    expect(languageName('de')).toBe('German');
+    expect(languageName('not_a_tag')).toBe('not_a_tag');
+    expect(languageName('')).toBeUndefined();
+  });
+  it('reads a zone offset at the given moment and rejects unknown zones', () => {
+    expect(zoneOffsetMinutes('America/Los_Angeles', Date.UTC(2026, 11, 28))).toBe(-480);
+    expect(zoneOffsetMinutes('America/Los_Angeles', Date.UTC(2026, 6, 1))).toBe(-420);
+    expect(zoneOffsetMinutes('Nowhere/Else', Date.UTC(2026, 6, 1))).toBeUndefined();
   });
 });

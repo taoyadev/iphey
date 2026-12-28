@@ -93,7 +93,13 @@ function systemFromUA(ua: string, touchPoints: number): Pick<LocalFacts, 'os' | 
   if (chromeOS) return { os: 'ChromeOS', osVersion: version(chromeOS[1]), deviceType: 'Desktop' };
   const windows = ua.match(/Windows NT ([\d.]+)/i);
   if (windows) {
-    const versions: Record<string, string> = { '6.0': 'Vista', '6.1': '7', '6.2': '8', '6.3': '8.1', '10.0': '10 or 11' };
+    const versions: Record<string, string> = {
+      '6.0': 'Vista',
+      '6.1': '7',
+      '6.2': '8',
+      '6.3': '8.1',
+      '10.0': '10 or 11',
+    };
     return { os: 'Windows', osVersion: versions[windows[1]], deviceType: 'Desktop' };
   }
   const mac = ua.match(/Mac OS X(?: ([\d_.]+))?/i);
@@ -118,7 +124,9 @@ export function readLocalFacts(win?: Window): LocalFacts {
   const languages = (attempt(() => Array.from(nav?.languages ?? [])) ?? []).filter(tag => text(tag) !== undefined);
   const language = text(attempt(() => nav?.language));
   if (!languages.length && language) languages.push(language);
-  const dnt = attempt(() => nav?.doNotTrack) ?? attempt(() => (current as (Window & { doNotTrack?: string }) | undefined)?.doNotTrack);
+  const dnt =
+    attempt(() => nav?.doNotTrack) ??
+    attempt(() => (current as (Window & { doNotTrack?: string }) | undefined)?.doNotTrack);
   const gpc = attempt(() => nav?.globalPrivacyControl);
   return {
     ...browserFromUA(userAgent),
@@ -195,8 +203,8 @@ export async function refineLocalFacts(facts: LocalFacts, win?: Window): Promise
     const basic = hintedBrowser(hints?.brands ?? data?.brands, browser);
     const browserVersion =
       browser === facts.browser
-        ? exact?.browserVersion ?? facts.browserVersion ?? basic?.browserVersion
-        : exact?.browserVersion ?? basic?.browserVersion;
+        ? (exact?.browserVersion ?? facts.browserVersion ?? basic?.browserVersion)
+        : (exact?.browserVersion ?? basic?.browserVersion);
     let osVersion = facts.osVersion;
     const platform = text(hints?.platform ?? data?.platform);
     const platformVersion = version(hints?.platformVersion);
@@ -219,7 +227,8 @@ export async function refineLocalFacts(facts: LocalFacts, win?: Window): Promise
     ) {
       osVersion = platformVersion;
     }
-    if (browser === facts.browser && browserVersion === facts.browserVersion && osVersion === facts.osVersion) return facts;
+    if (browser === facts.browser && browserVersion === facts.browserVersion && osVersion === facts.osVersion)
+      return facts;
     return { ...facts, browser, browserVersion, osVersion };
   } catch {
     return facts;
@@ -234,7 +243,8 @@ export interface Match {
   detail: string;
 }
 
-function offsetAt(zone: string, readAt: number): number | undefined {
+/** Offset of a named zone at one moment. Undefined when the zone is unknown. */
+export function zoneOffsetMinutes(zone: string, readAt: number): number | undefined {
   return attempt(() => {
     const part = new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'longOffset' })
       .formatToParts(new Date(readAt))
@@ -258,7 +268,7 @@ function languageRegion(tag: string): string | undefined {
 
 export function compareWithNetwork(facts: LocalFacts, network?: { timezone?: string; country?: string }): Match[] {
   const timezone: Match = { id: 'timezone', label: 'Time zone match', status: 'unknown', detail: 'Not provided' };
-  const remoteOffset = network?.timezone ? offsetAt(network.timezone, facts.readAt) : undefined;
+  const remoteOffset = network?.timezone ? zoneOffsetMinutes(network.timezone, facts.readAt) : undefined;
   if (remoteOffset !== undefined && Number.isFinite(facts.utcOffsetMinutes)) {
     timezone.status = remoteOffset === facts.utcOffsetMinutes ? 'match' : 'differs';
     timezone.detail = `Browser ${formatOffset(facts.utcOffsetMinutes)}; IP estimate ${formatOffset(remoteOffset)}.`;
@@ -277,6 +287,15 @@ export function countryName(code?: string): string | undefined {
   const country = text(code)?.toUpperCase();
   if (!country || !/^[A-Z]{2}$/.test(country) || ['XX', 'ZZ'].includes(country)) return undefined;
   return attempt(() => new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' }).of(country));
+}
+
+export function languageName(tag?: string): string | undefined {
+  const language = text(tag);
+  if (!language) return undefined;
+  return (
+    attempt(() => new Intl.DisplayNames(['en'], { type: 'language', languageDisplay: 'standard' }).of(language)) ??
+    language
+  );
 }
 
 export function formatOffset(minutes: number): string {

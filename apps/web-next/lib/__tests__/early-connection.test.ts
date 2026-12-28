@@ -1,36 +1,88 @@
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
-import { CONNECTION_REQUEST, earlyConnectionScript, takeEarlyConnection } from '../early-connection';
+import { CONNECTION_REQUEST, CONNECTION_SOURCE, earlyConnectionScript, takeEarlyConnection } from '../early-connection';
 
 const url = 'https://api.example.test/api/v2/connection';
 type Page = { __ipheyConnection?: Promise<unknown> };
-function open(fetchStub: unknown, signal: unknown = { timeout: () => 'deadline' }) {
+const reply = (value: unknown, ip: object = {}) => ({
+  ip: { status: 'observed', source: CONNECTION_SOURCE, value, ...ip },
+});
+const answer = (body: unknown, ok = true) => vi.fn(async () => ({ ok, json: async () => body }));
+
+function open(fetchStub: unknown, { signal = { timeout: () => 'deadline' } as unknown, present = true } = {}) {
   const window: Page = {};
-  runInNewContext(earlyConnectionScript(url), { window, fetch: fetchStub, AbortSignal: signal, Error });
-  return window;
+  const target = {
+    className: 'peer',
+    textContent: '',
+    append(...parts: (string | { tag: string })[]) {
+      this.textContent += parts.map(part => (typeof part === 'string' ? part : `<${part.tag}>`)).join('');
+    },
+  };
+  const document = {
+    getElementById: (id: string) => (present && id === 'slot' ? target : null),
+    createElement: (tag: string) => ({ tag }),
+  };
+  runInNewContext(earlyConnectionScript(url, { id: 'slot', v4: 'four', v6: 'six' }), {
+    window,
+    document,
+    fetch: fetchStub,
+    AbortSignal: signal,
+    Error,
+  });
+  return { window, target };
 }
+const settle = () => new Promise(resolve => setTimeout(resolve, 0));
 
 describe('the request started by the homepage HTML', () => {
   it('sends the one bodyless first-party request and hands its reply over once', async () => {
-    const fetchStub = vi.fn(async () => ({ ok: true, json: async () => ({ reply: 1 }) }));
-    const page = open(fetchStub);
+    const body = reply('203.0.113.86');
+    const fetchStub = answer(body);
+    const { window } = open(fetchStub);
     expect(fetchStub).toHaveBeenCalledTimes(1);
     const [target, init] = fetchStub.mock.calls[0] as unknown as [string, Record<string, unknown>];
     expect(target).toBe(url);
     expect({ ...init }).toEqual({ ...CONNECTION_REQUEST, signal: 'deadline' });
     expect(init).not.toHaveProperty('body');
-    await expect(takeEarlyConnection(page)).resolves.toEqual({ reply: 1 });
-    expect(takeEarlyConnection(page)).toBeUndefined();
+    await expect(takeEarlyConnection(window)).resolves.toEqual(body);
+    expect(takeEarlyConnection(window)).toBeUndefined();
   });
-  it('passes a refused or failed request to the page as a rejection', async () => {
-    await expect(takeEarlyConnection(open(async () => ({ ok: false })))).rejects.toThrow();
-    await expect(takeEarlyConnection(open(async () => Promise.reject(new Error('offline'))))).rejects.toThrow(
+  it('shows IPv4 as one line and breaks a long IPv6 address between groups', async () => {
+    const four = open(answer(reply('203.0.113.86')));
+    const six = open(answer(reply('2001:db8:abcd:1234:5678:9abc:def0:1234')));
+    const short = open(answer(reply('2001:db8::1')));
+    await settle();
+    expect(four.target).toMatchObject({ className: 'peer four', textContent: '203.0.113.86' });
+    expect(six.target).toMatchObject({
+      className: 'peer six',
+      textContent: '2001:db8:abcd:1234:<wbr>5678:9abc:def0:1234',
+    });
+    expect(short.target).toMatchObject({ className: 'peer six', textContent: '2001:db8::1' });
+  });
+  it('shows nothing for an unverified reply', async () => {
+    const pages = [
+      reply('203.0.113.86', { source: 'elsewhere' }),
+      reply('203.0.113.86', { status: 'unavailable' }),
+      reply('<b>not an address</b>'),
+      reply(null),
+      {},
+    ].map(body => open(answer(body)));
+    await settle();
+    for (const { target } of pages) expect(target.textContent).toBe('');
+  });
+  it('passes a refused or failed request to the dashboard as a rejection', async () => {
+    await expect(takeEarlyConnection(open(answer({}, false)).window)).rejects.toThrow();
+    await expect(takeEarlyConnection(open(async () => Promise.reject(new Error('offline'))).window)).rejects.toThrow(
       'offline'
     );
   });
-  it('leaves the request to the page when the browser lacks a needed API', () => {
+  it('leaves the reply to the dashboard when its slot is gone', async () => {
+    const { window, target } = open(answer(reply('203.0.113.86')), { present: false });
+    await expect(takeEarlyConnection(window)).resolves.toBeTruthy();
+    expect(target.textContent).toBe('');
+  });
+  it('leaves the request to the dashboard when the browser lacks a needed API', () => {
     const fetchStub = vi.fn();
-    expect(takeEarlyConnection(open(fetchStub, {}))).toBeUndefined();
+    expect(takeEarlyConnection(open(fetchStub, { signal: {} }).window)).toBeUndefined();
     expect(fetchStub).not.toHaveBeenCalled();
   });
 });

@@ -38,6 +38,7 @@ import { cn } from '@/lib/utils';
 import type { NormalizedIpInsight } from '../../../../src/types/ip';
 import { parseASN, parseIP } from '../../../../src/utils/networkInput';
 import { ProviderFacts } from '../check/NetworkFacts';
+import { EARLY_ADDRESS_ID, IPV4_CLASS, IPV6_CLASS } from './address';
 import { WorldMap } from './WorldMap';
 
 const focus =
@@ -394,18 +395,21 @@ export default function LiveDashboard() {
           <div className="mt-1 flex min-h-[60px] items-center lg:min-h-[92px]">
             {current ? (
               <p
-                className={cn(
-                  'max-w-full select-all font-semibold text-white [overflow-wrap:anywhere]',
-                  busy === 'ip' && 'opacity-60',
-                  current.family === 4 || hidden
-                    ? 'text-[clamp(2.1rem,11vw,4.25rem)] leading-tight tabular-nums tracking-[-0.03em]'
-                    : 'font-mono max-w-[23ch] text-[clamp(1.15rem,5.9vw,2.2rem)] leading-[1.2] tracking-tight'
-                )}
+                className={cn(current.family === 4 || hidden ? IPV4_CLASS : IPV6_CLASS, busy === 'ip' && 'opacity-60')}
               >
                 {hidden ? 'IP hidden' : <Address value={current.ip} />}
               </p>
             ) : waiting ? (
-              <Skeleton className="h-11 w-[320px] lg:h-16 lg:w-[520px]" />
+              <>
+                {/* Filled by the inline script in the HTML, before this component runs. */}
+                <p
+                  id={EARLY_ADDRESS_ID}
+                  className="peer empty:hidden"
+                  suppressHydrationWarning
+                  dangerouslySetInnerHTML={{ __html: '' }}
+                />
+                <Skeleton className="h-11 w-[320px] peer-[:not(:empty)]:hidden lg:h-16 lg:w-[520px]" />
+              </>
             ) : (
               <p className="text-2xl font-semibold text-white">IP not available</p>
             )}

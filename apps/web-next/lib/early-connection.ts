@@ -1,8 +1,19 @@
+import { buildApiUrl } from './api';
+import { SITE_HOST } from './site';
+
+const CONNECTION_PATH = '/api/v2/connection';
+
+/** The production host answers this path itself, on the connection that delivered the page. Other hosts use the API host. */
+export function connectionUrl(host = window.location.hostname): string {
+  return host === SITE_HOST ? CONNECTION_PATH : buildApiUrl(CONNECTION_PATH);
+}
+
 /** The homepage's own connection request. Bodyless, first-party, never cached. */
 export const CONNECTION_REQUEST = {
   method: 'POST',
   cache: 'no-store',
-  credentials: 'omit',
+  // 'omit' would open a second connection even on the same host. The site sets no cookies.
+  credentials: 'same-origin',
   redirect: 'error',
   referrerPolicy: 'no-referrer',
 } as const satisfies RequestInit;
@@ -13,10 +24,10 @@ type EarlyWindow = { __ipheyConnection?: Promise<unknown> };
 type Paint = { id: string; v4: string; v6: string };
 
 // Runs in the page as plain text, so it may only use its arguments and browser globals.
-function start(url: string, init: RequestInit, timeout: number, source: string, paint: Paint) {
+function start(urls: Record<string, string>, init: RequestInit, timeout: number, source: string, paint: Paint) {
   try {
     init.signal = AbortSignal.timeout(timeout);
-    const reply = fetch(url, init).then(response => {
+    const reply = fetch(urls[location.hostname] || urls.other, init).then(response => {
       if (!response.ok) throw new Error();
       return response.json();
     });
@@ -41,8 +52,9 @@ function start(url: string, init: RequestInit, timeout: number, source: string, 
 }
 
 /** Inline script for the static HTML: asks for the visitor's IP and shows it before the application code has loaded. */
-export function earlyConnectionScript(url: string, paint: Paint): string {
-  const args = [url, CONNECTION_REQUEST, CONNECTION_TIMEOUT_MS, CONNECTION_SOURCE, paint];
+export function earlyConnectionScript(paint: Paint): string {
+  const urls = { [SITE_HOST]: connectionUrl(SITE_HOST), other: connectionUrl('') };
+  const args = [urls, CONNECTION_REQUEST, CONNECTION_TIMEOUT_MS, CONNECTION_SOURCE, paint];
   return `(${start.toString()})(${args.map(value => JSON.stringify(value)).join(',')})`;
 }
 

@@ -20,8 +20,7 @@ import {
   ShieldQuestion,
   TriangleAlert,
 } from 'lucide-react';
-import { buildApiUrl } from '@/lib/api';
-import { CONNECTION_REQUEST, CONNECTION_TIMEOUT_MS, takeEarlyConnection } from '@/lib/early-connection';
+import { CONNECTION_REQUEST, CONNECTION_TIMEOUT_MS, connectionUrl, takeEarlyConnection } from '@/lib/early-connection';
 import { type Exit, compareExits, connectionEvidence, exitEvidence } from '@/lib/lookup-evidence';
 import {
   type LocalFacts,
@@ -195,7 +194,7 @@ export default function LiveDashboard() {
       let payload: unknown;
       if (early) payload = await early;
       else {
-        const response = await fetch(buildApiUrl('/api/v2/connection'), {
+        const response = await fetch(connectionUrl(), {
           ...CONNECTION_REQUEST,
           method: mode === 'ip' ? 'POST' : 'GET',
           signal,

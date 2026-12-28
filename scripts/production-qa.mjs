@@ -85,7 +85,7 @@ try {
     const automatic = arrivalLog.filter(request => new URL(request.url()).pathname.startsWith('/api/'));
     assert.equal(automatic.length, javaScriptEnabled ? 1 : 0, label + ': automatic API request count');
     if (javaScriptEnabled) {
-      assert.equal(automatic[0].url(), api + '/api/v2/connection');
+      assert.equal(automatic[0].url(), target + '/api/v2/connection');
       assert.equal(automatic[0].method(), 'POST');
       assert.ok(!automatic[0].postDataBuffer()?.length, 'Arrival POST must have no request body');
       const arrival = await automatic[0].response();

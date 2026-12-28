@@ -1,15 +1,25 @@
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
-import { CONNECTION_REQUEST, CONNECTION_SOURCE, earlyConnectionScript, takeEarlyConnection } from '../early-connection';
+import { buildApiUrl } from '../api';
+import {
+  CONNECTION_REQUEST,
+  CONNECTION_SOURCE,
+  connectionUrl,
+  earlyConnectionScript,
+  takeEarlyConnection,
+} from '../early-connection';
 
-const url = 'https://api.example.test/api/v2/connection';
+const url = '/api/v2/connection';
 type Page = { __ipheyConnection?: Promise<unknown> };
 const reply = (value: unknown, ip: object = {}) => ({
   ip: { status: 'observed', source: CONNECTION_SOURCE, value, ...ip },
 });
 const answer = (body: unknown, ok = true) => vi.fn(async () => ({ ok, json: async () => body }));
 
-function open(fetchStub: unknown, { signal = { timeout: () => 'deadline' } as unknown, present = true } = {}) {
+function open(
+  fetchStub: unknown,
+  { signal = { timeout: () => 'deadline' } as unknown, present = true, hostname = 'iphey.org' } = {}
+) {
   const window: Page = {};
   const target = {
     className: 'peer',
@@ -22,9 +32,10 @@ function open(fetchStub: unknown, { signal = { timeout: () => 'deadline' } as un
     getElementById: (id: string) => (present && id === 'slot' ? target : null),
     createElement: (tag: string) => ({ tag }),
   };
-  runInNewContext(earlyConnectionScript(url, { id: 'slot', v4: 'four', v6: 'six' }), {
+  runInNewContext(earlyConnectionScript({ id: 'slot', v4: 'four', v6: 'six' }), {
     window,
     document,
+    location: { hostname },
     fetch: fetchStub,
     AbortSignal: signal,
     Error,
@@ -45,6 +56,15 @@ describe('the request started by the homepage HTML', () => {
     expect(init).not.toHaveProperty('body');
     await expect(takeEarlyConnection(window)).resolves.toEqual(body);
     expect(takeEarlyConnection(window)).toBeUndefined();
+  });
+  it('stays on the page host in production and uses the API host everywhere else', () => {
+    for (const hostname of ['127.0.0.1', 'f7a5c3ad.iphey-657.pages.dev', 'iphey.org.example.test']) {
+      const fetchStub = answer(reply('203.0.113.86'));
+      open(fetchStub, { hostname });
+      expect((fetchStub.mock.calls[0] as unknown[])[0]).toBe(connectionUrl(hostname));
+      expect(connectionUrl(hostname)).toBe(buildApiUrl(url));
+    }
+    expect(connectionUrl('iphey.org')).toBe(url);
   });
   it('shows IPv4 as one line and breaks a long IPv6 address between groups', async () => {
     const four = open(answer(reply('203.0.113.86')));

@@ -82,7 +82,7 @@ Unrelated account resources and new paid infrastructure remain out of scope.
 ## Homepage observation (28 December 2026)
 
 Homepage arrival with JavaScript enabled performs exactly one bodyless POST to
-`/api/v2/connection`. An inline script in the static HTML starts it, shows the address as
+`/api/v2/connection` on iphey.org, so it reuses the page's connection. `api.iphey.org` keeps serving the same path. An inline script in the static HTML starts it, shows the address as
 soon as the reply arrives, and hands the reply to the dashboard. Refresh repeats it. Each request has an eight-second deadline, no redirects
 and no fallback. Passive browser and device properties are read locally and stay in the page;
 active Canvas, WebGL, audio, font and WebRTC probes still require user action. Earlier Workers reject the method, so a mixed release cannot trigger GET

@@ -1,7 +1,6 @@
 import { JsonLd } from '@/components/seo/JsonLd';
-import { buildApiUrl } from '@/lib/api';
 import { earlyConnectionScript } from '@/lib/early-connection';
-import { API_URL, SITE_NAME, SITE_URL } from '@/lib/site';
+import { SITE_NAME, SITE_URL } from '@/lib/site';
 import { PageLayout } from '@/components/Layout/PageLayout';
 import { HomeServerShell } from '@/components/home/HomeServerShell';
 import { EARLY_ADDRESS_ID, IPV4_CLASS, IPV6_CLASS } from '@/components/home/address';
@@ -12,10 +11,9 @@ import DeferredHomeInteractive from '@/components/home/DeferredHomeInteractive';
 export default function HomePage() {
   return (
     <>
-      <link rel="preconnect" href={API_URL} crossOrigin="anonymous" />
       <script
         dangerouslySetInnerHTML={{
-          __html: earlyConnectionScript(buildApiUrl('/api/v2/connection'), {
+          __html: earlyConnectionScript({
             id: EARLY_ADDRESS_ID,
             v4: IPV4_CLASS,
             v6: IPV6_CLASS,
